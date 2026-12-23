@@ -30,7 +30,7 @@ ap.add_argument("--crop", default="")
 ap.add_argument("--look", default="AgX - Medium High Contrast")
 ap.add_argument("--transform", default="AgX")
 ap.add_argument("--exposure", type=float, default=-0.1)
-ap.add_argument("--turn", type=float, default=150.0, help="which side of the swirl faces the lens, degrees")
+ap.add_argument("--turn", type=float, default=-22.0, help="which side of the swirl faces the lens, degrees")
 ap.add_argument("--wb", type=float, default=5750.0)
 ap.add_argument("--sss", type=float, default=0.0015)
 a = ap.parse_args(argv)
@@ -234,7 +234,7 @@ def build_cup():
 
 # ------------------------------------------------------------------ froyo
 def froyo():
-    M = Mat("Froyo", Base_Color=lin("#F4EFE4"), IOR=1.45, Metallic=0.0,
+    M = Mat("Froyo", Base_Color=lin("#F4ECDA"), IOR=1.45, Metallic=0.0,
             Subsurface_Weight=1.0, Subsurface_Radius=(1.0, 0.8, 0.55), Subsurface_Scale=a.sss,
             Coat_Weight=0.16, Coat_Roughness=0.17, Coat_IOR=1.34)
     # Some of the skin has begun to melt and is wet, some is still frosted: the gloss is patchy, never even

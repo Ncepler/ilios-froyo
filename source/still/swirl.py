@@ -1,7 +1,7 @@
 """Froyo swirl for the still: laid rope -> star-ridged solid -> settle under its own weight -> closed mesh.
 
     node pour_dump.mjs rope.json
-    python swirl.py perfect swirl.npz          # the ideal swirl (used for the still)
+    python swirl.py served swirl.npz           # the shop's fold-and-plume (used for the still)
     python swirl.py rope.json swirl.npz [--voxel 0.32] [--no-settle] [--time 0.17] [--tau 250]
 
 1. The rope comes from the pour simulation (site/pour-sim.js), so where coils lie is where a poured rope lands.
@@ -79,52 +79,51 @@ def load_rope(path, step=0.6):
     return P, T, N, B, R, q, d
 
 
-TURNS = 4.55         # coils over the rim
-PHASE = 0.0
+SEED = 7
+FOLDS = 1.8          # turns laid over the rim before the server pulls away
+# the pull-away, from the last fold up to the snapped-off hook: x (right), y (up), z (toward the lens), rope radius
+PLUME = np.array([
+    (-12.0, 112.5, -7.5, 12.6), (-10.5, 120.0, -9.5, 12.8), (-6.0, 129.0, -9.0, 11.8), (0.5, 137.5, -6.5, 9.6),
+    (8.0, 145.0, -4.0, 6.9), (14.5, 149.8, -2.0, 4.4), (19.8, 151.4, -1.0, 2.6), (23.2, 149.4, -0.5, 1.6), (24.0, 146.4, -0.3, 1.0)])
 
 
-def perfect_rope(step=0.2):
-    """The swirl a very good server pours: even coils that narrow at a steady rate and wind into one centred point.
-
-    One turn inside the cup, then TURNS over the rim. The flow eases off as the coils narrow, so rope and coil shrink
-    together, and the last turn is drawn up into the peak instead of ending as a separate tail.
-    """
-    u = np.linspace(-1.1, TURNS, 9000)
-    w = np.clip(u / TURNS, 0, 1)
-    sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-    R = 10.0 * (1 - 0.40 * w)                                   # rope
-    R *= 1 - 0.82 * np.clip((w - 0.74) / 0.26, 0, 1) ** 2.0                    # drawn out to the point
-    rho = 34.8 * np.clip(1 - w, 0, 1) ** 0.94
-    rho *= 1 - 0.85 * sm(0.66, 0.96, w)
-    pitch = 2 * 0.91 * (10.0 * (1 - 0.40 * w)) * 0.86           # each coil sinks about 14% into the one below
-    pitch *= 1 + 1.5 * sm(0.76, 0.95, w)
-    y = np.cumsum(pitch) * (u[1] - u[0])
-    y += 85.5 - np.interp(0, u, y)
-    ph = 2 * np.pi * u + PHASE
-    # a small flick to one side where it leaves the star
-    fl = 3.0 * sm(0.90, 1.02, w) ** 2
-    p = np.stack([rho * np.cos(ph) + fl, y, rho * np.sin(ph)], 1)
+def served_rope(step=0.2):
+    """The swirl as the shop serves it (from photos of its cups): a chunky fold or two, then one thick ridged plume that
+    leans over and ends in a small hook. The hand is steady but human: coils wander, and the flow is not constant."""
+    rng = np.random.default_rng(SEED)
+    u = np.linspace(-1.0, FOLDS, 260)
+    w = np.clip(u / FOLDS, 0, 1)
+    wob = lambda k: gaussian_filter1d(rng.normal(size=len(u) + 400), 26)[200:-200] * k * 12
+    rho = 33.5 - 20.5 * w ** 1.05 + wob(1.0)
+    y = 84.0 + 15.5 * u - 0.9 * np.clip(u, 0, 9) ** 2 + wob(0.8)
+    ph = np.pi + 2 * np.pi * (u - FOLDS) - 0.15                  # the last fold ends at the back left, where the plume starts
+    hx = np.stack([rho * np.cos(ph), y, rho * np.sin(ph)], 1)
+    r = 11.2 + 0.5 * w + wob(0.35)
+    p = np.r_[hx[:-6], PLUME[:, :3]]; r = np.r_[r[:-6], PLUME[:, 3]]
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    s0 = s[len(hx) - 7]
     q = np.arange(0, s[-1], step)
-    P = CubicSpline(s, p)(q); R = np.interp(q, s, R); uu = np.interp(q, s, u)
-    # paste this thick cannot turn a sharp corner: ease the path where the last coil lifts into the peak
-    e = np.clip((uu / TURNS - 0.70) / 0.12, 0, 1)[:, None]
-    end = 2 * P[-1] - P[-2:-200:-1]                              # carried on past the tip, so smoothing keeps its height
-    P = P * (1 - e) + gaussian_filter1d(np.r_[P, end], 3.2 / step, axis=0)[:len(P)] * e
+    P = CubicSpline(s, p)(q)
+    R = np.interp(q, s, r)
+    # paste this thick cannot turn a sharp corner; the hook at the very end is thin, so it can
+    e = np.clip((s[-1] - q) / 25, 0, 1)[:, None]
+    P = P * (1 - e) + gaussian_filter1d(P, 4.5 / step, axis=0, mode="nearest") * e
+    R = gaussian_filter1d(R, 4.0 / step, mode="nearest")
     T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
-    # the spout does not turn while the cup circles, so the star rolls once round the rope per turn
+    # the spout does not turn while the cup circles: the star rolls once round the rope per turn, and hardly at all in the pull
     N = np.zeros_like(P); n = np.array([0.0, 1.0, 0.0])
     for i in range(len(P)):
         n = n - n @ T[i] * T[i]; n /= np.linalg.norm(n); N[i] = n
     B = np.cross(T, N)
-    a = 2 * np.pi * uu[:, None]
+    roll = 2 * np.pi * np.interp(q, s[:len(hx) - 6], u[:-6]) + 1.1 * np.clip((q - s0) / (s[-1] - s0), 0, 1)
+    a = gaussian_filter1d(roll, 6 / step, mode="nearest")[:, None]
     N, B = np.cos(a) * N + np.sin(a) * B, np.cos(a) * B - np.sin(a) * N
-    rng = np.random.default_rng(4)
-    pulse = gaussian_filter1d(rng.normal(size=len(q)), 12 / step)
-    R = R * (1 + 0.008 * pulse / pulse.std())
-    # what the coils sit on: froyo filling the cup and the middle of the swirl, always hidden behind the coils
-    core = (np.interp(np.arange(0, 400, 0.5), P[:, 1], np.hypot(P[:, 0], P[:, 2]) - 0.25 * R))
-    return P, T, N, B, R, q, {"params": {"FX": 1.10, "FY": 0.91}, "core": core}
+    pulse = gaussian_filter1d(rng.normal(size=len(q)), 10 / step)
+    R = R * (1 + 0.018 * pulse / pulse.std())
+    # what the folds sit on: froyo filling the cup and the middle of the first fold, hidden behind them
+    k = q < s0
+    core = np.interp(np.arange(0, 400, 0.5), np.maximum.accumulate(P[k, 1]), np.hypot(P[k, 0], P[k, 2]) - 0.3 * R[k])
+    return P, T, N, B, R, q, {"params": {"FX": 1.10, "FY": 0.91}, "core": core, "core_top": y[-1] - 3}
 
 
 # ------------------------------------------------------------------ solid
@@ -233,6 +232,7 @@ def extrude(rope, h, FX, FY, depth, blend):
     P, T, N, B, R, S, d = rope
     keep = P[:, 1] > YCUT - 12
     lo, hi = P[keep].min(0) - 13, P[keep].max(0) + 13
+    lo[[0, 2]] = np.minimum(lo[[0, 2]], -51); hi[[0, 2]] = np.maximum(hi[[0, 2]], 51)      # the whole cup
     lo[1] = YCUT
     dims = np.ceil((hi - lo) / h).astype(int)
     D = np.full(tuple(dims), 5.0, np.float32)
@@ -250,10 +250,6 @@ def extrude(rope, h, FX, FY, depth, blend):
     start = np.searchsorted(key[o], np.arange(np.prod(cn) + 1))
     fill(D, lo, h, P, T, N, B, R, S, idx[o], start, cell, cn, FX, FY, depth, blend, int(24 / (S[1] - S[0])))
     return D, lo
-
-
-def P_TOP(rope):
-    return rope[0][:, 1].max() - 22
 
 
 def cup_inner(y):
@@ -420,18 +416,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("rope"); ap.add_argument("out")
     ap.add_argument("--voxel", type=float, default=0.32)
-    ap.add_argument("--depth", type=float, default=0.175)
+    ap.add_argument("--depth", type=float, default=0.25)
     ap.add_argument("--blend", type=float, default=0.5)
     ap.add_argument("--time", type=float, default=0.17)
     ap.add_argument("--tau", type=float, default=250.0)
     ap.add_argument("--no-settle", action="store_true")
     a = ap.parse_args()
-    rope = perfect_rope() if a.rope == "perfect" else load_rope(a.rope)
+    rope = served_rope() if a.rope == "served" else load_rope(a.rope)
     pr = rope[-1]["params"]
     h = a.voxel
     t = time.time()
     D, lo = extrude(rope, h, pr["FX"], pr["FY"], a.depth, a.blend)
-    D[:, 0, :] = 1; D[0] = 1; D[-1] = 1; D[:, :, 0] = 1; D[:, :, -1] = 1; D[:, -1] = 1      # closed
     # inside the cup the froyo is stopped by the paper
     x = lo[0] + np.arange(D.shape[0]) * h; z = lo[2] + np.arange(D.shape[2]) * h
     rr = np.hypot(x[:, None], z[None])
@@ -440,12 +435,13 @@ def main():
         y = lo[1] + j * h
         if core is not None:
             c = core[int(y * 2)] if y > 80 else 60.0
-            if c > 0.5 and y < P_TOP(rope):
+            if c > 0.5 and y < rope[-1]["core_top"]:
                 e = rr - c
                 k = np.clip(1 - np.abs(D[:, j] - e) / 2.0, 0, None)
                 D[:, j] = np.minimum(D[:, j], e) - k * k * 0.5
         if y < 83.5:
             D[:, j] = np.maximum(D[:, j], rr - cup_inner(y) + 0.25)
+    D[:, 0, :] = 1; D[0] = 1; D[-1] = 1; D[:, :, 0] = 1; D[:, :, -1] = 1; D[:, -1] = 1      # closed
     lab, k = label(D < 0)
     if k > 1:                                        # loose specks from the tears, and pockets sealed inside
         big = np.argmax(np.bincount(lab.ravel())[1:]) + 1

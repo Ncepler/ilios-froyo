@@ -134,18 +134,19 @@ A photoreal still of the plain swirl (`renders/cup-still.jpg`), rendered offline
 
 ```
 pip install bpy numpy scipy numba scikit-image      # Python 3.13, bpy 5.3
-python source/still/swirl.py perfect swirl.npz --tau 420 --time 0.08    # ridged solid, then settling (about 2 min)
+python source/still/swirl.py served swirl.npz --tau 330 --time 0.09    # ridged solid, then settling (about 2 min)
 python source/still/check_swirl.py swirl.npz        # closed, one piece, inside the paper, clear of the rim
 python source/still/still.py swirl.npz out.png --width 1200 --samples 110
 ```
 
-- **The swirl's path** is drawn, not simulated: even coils that shrink steadily and wind into one centred point
-  (`perfect_rope`). For a looser, hand-poured swirl, use the site's pour simulation instead:
+- **The swirl's path** is drawn, not simulated, after photos of the shop's own cups: a chunky fold or two, then one
+  thick ridged plume that leans over into a small hook (`served_rope`; `FOLDS` and `PLUME` set its shape, `SEED` the
+  hand's wobble). To use the site's pour simulation instead:
   `node source/still/pour_dump.mjs rope.json`, then `swirl.py rope.json swirl.npz --tau 250 --time 0.17`.
 - **Settling:** the laid swirl is treated as a yield-stress foam (620 kg/m3) in a 3D material-point simulation.
-  Under its own weight it flows only where the load passes the yield stress. `--tau` sets how firm the froyo is. At 420 Pa
-  the ideal swirl holds its shape and barely moves; the poured one slumps at 250 and visibly melts at 145.
-- **Set by hand, not simulated:** the tapered tip, and the drag lines and tears in the ridges.
+  Under its own weight it flows only where the load passes the yield stress. `--tau` sets how firm the froyo is. At 330 Pa
+  the folds hold and the plume's tip sags about 4 mm; the simulated pour slumps at 250 and visibly melts at 145.
+- **Set by hand, not simulated:** the plume's taper and hook, and the drag lines and tears in the ridges.
 - **Material:** random-walk subsurface scattering at 1.5 mm, with uneven wet and frosted patches.
 - The cup, emblem, marble and wall are the site's own.
 
