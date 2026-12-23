@@ -26,8 +26,8 @@ for (const k of list) {
     if (d) bar.debugCam([x, 0.17 + d * 0.15, z + d], [x, 0.045, z]); else bar.debugCam(null);
     bar.render();
   }, [k, +dist]);
-  await pg.waitForFunction(k => { const r = window.__bar.reliefs, e = r.list.find(q => q.key === k); return !e || e.state > 1; }, k, { timeout: 30000 });
-  await pg.evaluate(() => { const bar = window.__bar; bar.reliefs.update(bar.camera); bar.render(); });
+  await pg.waitForFunction(k => { const r = window.__bar.reliefs, e = r && r.list.find(q => q.key === k); return !e || e.state > 1; }, k, { timeout: 30000 });
+  await pg.evaluate(() => { const bar = window.__bar; bar.reliefs?.update(bar.camera); bar.render(); });
   await pg.locator('#barcanvas').screenshot({ path: `${outdir}/${k}.png` });
   console.log('shot', k);
 }
