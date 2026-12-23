@@ -134,16 +134,18 @@ A photoreal still of the plain swirl (`renders/cup-still.jpg`), rendered offline
 
 ```
 pip install bpy numpy scipy numba scikit-image      # Python 3.13, bpy 5.3
-node source/still/pour_dump.mjs rope.json           # the site's pour simulation, closer spout, 4 turns
-python source/still/swirl.py rope.json swirl.npz    # star-ridged solid, then settling (about 80 s on 4 cores)
+python source/still/swirl.py perfect swirl.npz --tau 420 --time 0.08    # ridged solid, then settling (about 2 min)
 python source/still/check_swirl.py swirl.npz        # closed, one piece, inside the paper, clear of the rim
 python source/still/still.py swirl.npz out.png --width 1200 --samples 110
 ```
 
-- **Settling:** the laid swirl is treated as a yield-stress foam (620 kg/m3, 250 Pa) in a 3D material-point simulation.
-  Under its own weight it flows only where the load passes the yield stress. `--tau` sets how firm the froyo is: 250
-  stands, 145 is visibly melting. It is stopped after 0.17 s, while the peak is still creeping, so `--time` matters too.
-- **Set by hand, not simulated:** the thinned neck and curl of the tip, and the drag lines and tears in the ridges.
+- **The swirl's path** is drawn, not simulated: even coils that shrink steadily and wind into one centred point
+  (`perfect_rope`). For a looser, hand-poured swirl, use the site's pour simulation instead:
+  `node source/still/pour_dump.mjs rope.json`, then `swirl.py rope.json swirl.npz --tau 250 --time 0.17`.
+- **Settling:** the laid swirl is treated as a yield-stress foam (620 kg/m3) in a 3D material-point simulation.
+  Under its own weight it flows only where the load passes the yield stress. `--tau` sets how firm the froyo is. At 420 Pa
+  the ideal swirl holds its shape and barely moves; the poured one slumps at 250 and visibly melts at 145.
+- **Set by hand, not simulated:** the tapered tip, and the drag lines and tears in the ridges.
 - **Material:** random-walk subsurface scattering at 1.5 mm, with uneven wet and frosted patches.
 - The cup, emblem, marble and wall are the site's own.
 

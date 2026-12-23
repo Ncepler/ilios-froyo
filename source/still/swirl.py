@@ -1,6 +1,7 @@
 """Froyo swirl for the still: laid rope -> star-ridged solid -> settle under its own weight -> closed mesh.
 
     node pour_dump.mjs rope.json
+    python swirl.py perfect swirl.npz          # the ideal swirl (used for the still)
     python swirl.py rope.json swirl.npz [--voxel 0.32] [--no-settle] [--time 0.17] [--tau 250]
 
 1. The rope comes from the pour simulation (site/pour-sim.js), so where coils lie is where a poured rope lands.
@@ -78,6 +79,54 @@ def load_rope(path, step=0.6):
     return P, T, N, B, R, q, d
 
 
+TURNS = 4.55         # coils over the rim
+PHASE = 0.0
+
+
+def perfect_rope(step=0.2):
+    """The swirl a very good server pours: even coils that narrow at a steady rate and wind into one centred point.
+
+    One turn inside the cup, then TURNS over the rim. The flow eases off as the coils narrow, so rope and coil shrink
+    together, and the last turn is drawn up into the peak instead of ending as a separate tail.
+    """
+    u = np.linspace(-1.1, TURNS, 9000)
+    w = np.clip(u / TURNS, 0, 1)
+    sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    R = 10.0 * (1 - 0.40 * w)                                   # rope
+    R *= 1 - 0.82 * np.clip((w - 0.74) / 0.26, 0, 1) ** 2.0                    # drawn out to the point
+    rho = 34.8 * np.clip(1 - w, 0, 1) ** 0.94
+    rho *= 1 - 0.85 * sm(0.66, 0.96, w)
+    pitch = 2 * 0.91 * (10.0 * (1 - 0.40 * w)) * 0.86           # each coil sinks about 14% into the one below
+    pitch *= 1 + 1.5 * sm(0.76, 0.95, w)
+    y = np.cumsum(pitch) * (u[1] - u[0])
+    y += 85.5 - np.interp(0, u, y)
+    ph = 2 * np.pi * u + PHASE
+    # a small flick to one side where it leaves the star
+    fl = 3.0 * sm(0.90, 1.02, w) ** 2
+    p = np.stack([rho * np.cos(ph) + fl, y, rho * np.sin(ph)], 1)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    q = np.arange(0, s[-1], step)
+    P = CubicSpline(s, p)(q); R = np.interp(q, s, R); uu = np.interp(q, s, u)
+    # paste this thick cannot turn a sharp corner: ease the path where the last coil lifts into the peak
+    e = np.clip((uu / TURNS - 0.70) / 0.12, 0, 1)[:, None]
+    end = 2 * P[-1] - P[-2:-200:-1]                              # carried on past the tip, so smoothing keeps its height
+    P = P * (1 - e) + gaussian_filter1d(np.r_[P, end], 3.2 / step, axis=0)[:len(P)] * e
+    T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+    # the spout does not turn while the cup circles, so the star rolls once round the rope per turn
+    N = np.zeros_like(P); n = np.array([0.0, 1.0, 0.0])
+    for i in range(len(P)):
+        n = n - n @ T[i] * T[i]; n /= np.linalg.norm(n); N[i] = n
+    B = np.cross(T, N)
+    a = 2 * np.pi * uu[:, None]
+    N, B = np.cos(a) * N + np.sin(a) * B, np.cos(a) * B - np.sin(a) * N
+    rng = np.random.default_rng(4)
+    pulse = gaussian_filter1d(rng.normal(size=len(q)), 12 / step)
+    R = R * (1 + 0.008 * pulse / pulse.std())
+    # what the coils sit on: froyo filling the cup and the middle of the swirl, always hidden behind the coils
+    core = (np.interp(np.arange(0, 400, 0.5), P[:, 1], np.hypot(P[:, 0], P[:, 2]) - 0.25 * R))
+    return P, T, N, B, R, q, {"params": {"FX": 1.10, "FY": 0.91}, "core": core}
+
+
 # ------------------------------------------------------------------ solid
 @njit(cache=True, fastmath=True)
 def vnoise(u, v, pu, seed):
@@ -111,15 +160,16 @@ def section(px, py, pz, i, P, T, N, B, R, S, FX, FY, depth):
     c = abs(np.cos(w * LOBES / 2))
     # round crests, tight valleys (what a pointed star tip leaves after the paste relaxes)
     ridge = np.sqrt(c * c + 0.018) - 0.134
-    thin = min(1.0, R[i] / 6.0)
+    thin = min(1.0, max(0.0, (R[i] - 1.0) / 5.0))
+    rough = min(1.0, max(0.0, (R[i] - 4.2) / 2.2))      # the drawn-out peak is stretched smooth
     A = depth * thin * (1 + 0.25 * vnoise(th / 6.2831853 * 8 + 80, s / 22, 8, 3))
     rad = R[i] * (1 - A * 0.62 + A * ridge)
     u = th / 6.2831853
-    rad += 0.12 * thin * vnoise(u * 72 + 720, s / 9, 72, 11)       # lengthwise drag lines
-    rad += 0.10 * thin * vnoise(u * 24 + 240, s / 2.3, 24, 12)      # uneven surface
+    rad += 0.12 * rough * vnoise(u * 72 + 720, s / 9, 72, 11)       # lengthwise drag lines
+    rad += 0.10 * rough * vnoise(u * 24 + 240, s / 2.3, 24, 12)      # uneven surface
     tear = vnoise(u * 16 + 160, s / 1.5, 16, 13)
     if tear > 0.45:
-        rad -= 0.9 * (tear - 0.45) * thin * c ** 4                  # small tears on the crests
+        rad -= 0.9 * (tear - 0.45) * rough * c ** 4                  # small tears on the crests
     return (r - rad) * min(kx, ky) * 0.97
 
 
@@ -129,7 +179,7 @@ def fill(D, org, h, P, T, N, B, R, S, cells, start, cell, cn, FX, FY, depth, ble
     for ix in prange(nx):
         x = org[0] + ix * h
         gi = np.zeros(8, np.int64); gd = np.zeros(8)
-        cand = np.zeros(4000, np.int64)
+        cand = np.zeros(8000, np.int64)
         for iy in range(ny):
             y = org[1] + iy * h
             for iz in range(nz):
@@ -143,7 +193,7 @@ def fill(D, org, h, P, T, N, B, R, S, cells, start, cell, cn, FX, FY, depth, ble
                             for j in range(start[k], start[k + 1]):
                                 i = cells[j]
                                 d = (x - P[i, 0]) ** 2 + (y - P[i, 1]) ** 2 + (z - P[i, 2]) ** 2
-                                if d < 196 and m < 4000:
+                                if d < 196 and m < 8000:
                                     cand[m] = i; m += 1
                 if m == 0:
                     continue
@@ -173,8 +223,9 @@ def fill(D, org, h, P, T, N, B, R, S, cells, start, cell, cn, FX, FY, depth, ble
                     if g == 0:
                         best = d
                     else:
-                        t = max(blend - abs(best - d), 0.0) / blend
-                        best = min(best, d) - t * t * blend * 0.25
+                        bl = blend * (1 + 6 * min(1.0, max(0.0, (6.6 - min(R[i], R[gi[0]])) / 3.0)))   # soft near the peak
+                        t = max(bl - abs(best - d), 0.0) / bl
+                        best = min(best, d) - t * t * bl * 0.25
                 D[ix, iy, iz] = best
 
 
@@ -199,6 +250,10 @@ def extrude(rope, h, FX, FY, depth, blend):
     start = np.searchsorted(key[o], np.arange(np.prod(cn) + 1))
     fill(D, lo, h, P, T, N, B, R, S, idx[o], start, cell, cn, FX, FY, depth, blend, int(24 / (S[1] - S[0])))
     return D, lo
+
+
+def P_TOP(rope):
+    return rope[0][:, 1].max() - 22
 
 
 def cup_inner(y):
@@ -371,7 +426,7 @@ def main():
     ap.add_argument("--tau", type=float, default=250.0)
     ap.add_argument("--no-settle", action="store_true")
     a = ap.parse_args()
-    rope = load_rope(a.rope)
+    rope = perfect_rope() if a.rope == "perfect" else load_rope(a.rope)
     pr = rope[-1]["params"]
     h = a.voxel
     t = time.time()
@@ -380,8 +435,15 @@ def main():
     # inside the cup the froyo is stopped by the paper
     x = lo[0] + np.arange(D.shape[0]) * h; z = lo[2] + np.arange(D.shape[2]) * h
     rr = np.hypot(x[:, None], z[None])
-    for j in range(D.shape[1]):
+    core = rope[-1].get("core")
+    for j in range(1, D.shape[1]):
         y = lo[1] + j * h
+        if core is not None:
+            c = core[int(y * 2)] if y > 80 else 60.0
+            if c > 0.5 and y < P_TOP(rope):
+                e = rr - c
+                k = np.clip(1 - np.abs(D[:, j] - e) / 2.0, 0, None)
+                D[:, j] = np.minimum(D[:, j], e) - k * k * 0.5
         if y < 83.5:
             D[:, j] = np.maximum(D[:, j], rr - cup_inner(y) + 0.25)
     lab, k = label(D < 0)
