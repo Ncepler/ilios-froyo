@@ -1,16 +1,20 @@
-// Headless checks on the pour the site simulates (site/pour-sim.js), the same code and parameters the page runs.
+// Headless checks on the site's pour, the same code and data the page runs: site/pour-lay.js, or with --fallback the older simulated
+// pour (site/pour-sim.js) that the page falls back on if it cannot fetch the line to lay.
 //
-//   node source/validate_pour.mjs [report.json]
+//   node source/validate_pour.mjs [report.json] [--fallback]
 //
 // Fails (exit 1) if the rope stretches, anything ends up outside the paper, the spout's cap dips into the cup,
 // or the pour does not come to rest on its own.
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { simulatePour, nodesAt, POUR } from '../site/pour-sim.js';
+import { layPour, LAY } from '../site/pour-lay.js';
 import { CUP, rIn, RIM_IN } from '../site/cup-dims.js';
 
+const FB = process.argv.includes('--fallback'), args = process.argv.slice(2).filter(a => a[0] !== '-');
+const path = JSON.parse(readFileSync(new URL('../site/assets/pour/path.json', import.meta.url)));
 const t0 = performance.now();
-const rec = simulatePour();
+const rec = FB ? simulatePour() : layPour(path);
 const ms = performance.now() - t0;
 const { count: n, final, rad, frozenT, frames, params: P } = rec;
 const pct = (a, q) => { const s = Float64Array.from(a).sort(); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
@@ -48,6 +52,18 @@ for (let i = 0; i < n; i++) if (frozenT[i] >= rec.releaseT + 1.4 - 1e-6) forced+
 let vol = 0;
 for (let i = 0; i < n; i++) vol += Math.PI * rad[i] * rad[i] * P.DS;
 
+// nothing jumps: no point of the rope, nor the server's hand, moves faster than a hand or a falling paste would between two moments
+let fastest = 0, hand = 0;
+{
+  const a = new Float32Array(n * 3), b = new Float32Array(n * 3); let m = 0;
+  for (let t = 0; t < end; t += 1 / 120) {
+    const c = nodesAt(rec, t, a);
+    for (let i = 0; i < m; i++) fastest = Math.max(fastest, 120 * Math.hypot(a[i * 3] - b[i * 3], a[i * 3 + 1] - b[i * 3 + 1], a[i * 3 + 2] - b[i * 3 + 2]));
+    b.set(a); m = c;
+  }
+  for (let k = 1; k < frames.length; k++) hand = Math.max(hand, Math.hypot(...[0, 1, 2].map(q => frames[k].N[q] - frames[k - 1].N[q])) / Math.max(1e-6, frames[k].t - frames[k - 1].t));
+}
+
 // scrubbing is exact in both directions: a time read after jumping around matches a time read in order
 const A = new Float32Array(n * 3), B = new Float32Array(n * 3);
 const tq = rec.swirlT + 0.37;
@@ -68,12 +84,14 @@ const report = {
   nodes_outside_paper: outside,
   worst_overhang_mm: +(Math.max(0, worst) * 1000).toFixed(2),
   nodes_below_floor: belowFloor,
+  fastest_point_m_s: +fastest.toFixed(2),
+  fastest_hand_m_s: +hand.toFixed(2),
   frames_with_cap_in_cup: capIn,
   nodes_frozen_by_timeout: forced,
   peak_above_rim_cm: +((top - CUP.H) * 100).toFixed(2),
   volume_ml: Math.round(vol * 1e6),
   cup: { rim_cm: +(CUP.RT * 200).toFixed(1), base_cm: +(CUP.RB * 200).toFixed(1), height_cm: +(CUP.H * 100).toFixed(1) },
-  params: Object.fromEntries(Object.entries(POUR).map(([k, v]) => [k, +(+v).toPrecision(4)])),
+  params: Object.fromEntries(Object.entries(FB ? POUR : LAY).map(([k, v]) => [k, +(+v).toPrecision(4)])),
   scrub_mismatch_m: scrub,
 };
 
@@ -84,11 +102,13 @@ if (belowFloor) fails.push(`${belowFloor} nodes below the cup floor`);
 if (capIn) fails.push(`spout cap inside the cup in ${capIn} frames`);
 if (forced > n * 0.02) fails.push(`${forced} nodes only stopped at the settle timeout`);
 if (report.peak_above_rim_cm < 2 || report.peak_above_rim_cm > 9) fails.push('swirl height off');
+if (!FB && fastest > 0.6) fails.push('the rope jumps');
+if (!FB && hand > 0.3) fails.push('the hand jumps');
 if (scrub > 0) fails.push('scrubbing is not exact');
 report.pass = fails.length === 0;
 report.failures = fails;
 
 const json = JSON.stringify(report, null, 2);
 console.log(json);
-if (process.argv[2]) writeFileSync(process.argv[2], json + '\n');
+if (args[0]) writeFileSync(args[0], json + '\n');
 process.exit(fails.length ? 1 : 0);

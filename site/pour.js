@@ -30,6 +30,8 @@ export const TWIST = { rate: 28 };
 const twistAngle = s => TWIST.rate * s + 0.55 * Math.sin(23 * s + 1.3);
 
 const _v = new THREE.Vector3();
+const LB = new Float32Array(LOBES);
+const NEVER = new Float64Array(4096).fill(Infinity);      // (no node counts as landed)
 
 // Taubin smoothing of an interleaved polyline, ends fixed
 function smoothPath(src, n, out, tmp) {
@@ -119,6 +121,23 @@ function rmfForward(P, n, out, lo, fixed, frozenT, t) {
   }
 }
 
+function tangent(P, n, i) {
+  const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
+// turn frames lo..hi-1 about the line by sign * roll
+function turnFrames(F, P, n, lo, hi, roll, sign) {
+  for (let i = lo; i < hi; i++) {
+    const [tx, ty, tz] = tangent(P, n, i), o = i * 3, c = Math.cos(roll[i]), s = Math.sin(roll[i]) * sign;
+    const x = F[o], y = F[o + 1], z = F[o + 2];
+    F[o] = x * c + (ty * z - tz * y) * s; F[o + 1] = y * c + (tz * x - tx * z) * s; F[o + 2] = z * c + (tx * y - ty * x) * s;
+  }
+}
+
+// smooth 1D noise in -1..1, a different one per lane
+const hash1 = (i, l) => { const v = Math.sin(i * 127.1 + l * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+const lane = (x, l) => { const i = Math.floor(x), f = x - i, w = f * f * (3 - 2 * f); return hash1(i, l) * (1 - w) + hash1(i + 1, l) * w; };
+
 function makeTables() {
   const T = { c: [], s: [], c4: [], s4: [] };
   for (let k = 0; k < RING; k++) {
@@ -184,7 +203,26 @@ export class FroyoRope {
     smoothPath(rec.final, n, fs, this.tmp);
     limitBends(fs, n, rec.rad, rec.params.FX);
     rmfForward(fs, n, this.FF, 0, null);
+    // a rope laid along a given line brings its own ridge directions (the star rolls as the cup goes round): kept as the angle each
+    // node is turned from the frames above, run up to over the last of the fill
+    this.roll = null;
+    if (rec.path0 >= 0) this._pathRoll(fs, n);
     this.grid = new Map();
+  }
+
+  _pathRoll(fs, n) {
+    const { path0: i0, pathN: N } = this.rec, F = this.FF, roll = this.roll = new Float32Array(n);
+    let last = 0;
+    for (let i = i0; i < n; i++) {
+      const [tx, ty, tz] = tangent(fs, n, i), o = i * 3, q = (i - i0) * 3;
+      const fx = F[o], fy = F[o + 1], fz = F[o + 2], bx = ty * fz - tz * fy, by = tz * fx - tx * fz, bz = tx * fy - ty * fx;
+      let a = Math.atan2(N[q] * bx + N[q + 1] * by + N[q + 2] * bz, N[q] * fx + N[q + 1] * fy + N[q + 2] * fz);
+      if (i === i0) last = a;
+      a += Math.round((last - a) / (2 * Math.PI)) * 2 * Math.PI;
+      roll[i] = last = a;
+    }
+    const L = 60; for (let i = Math.max(0, i0 - L); i < i0; i++) { const u = 1 - (i0 - i) / L; roll[i] = roll[i0] * u * u * (3 - 2 * u); }
+    turnFrames(F, fs, n, 0, n, roll, 1);
   }
 
   get vertCount() { return this.ms * RING + 1; }   // vertices of the rope's surface (and the start cap)
@@ -204,9 +242,9 @@ export class FroyoRope {
     this.mesh.visible = true;
     smoothPath(P, n, Ps, this.tmp);
     const rad = rec.rad, frozenT = rec.frozenT, FF = this.FF;
-    const released = rec.releaseT >= 0 && t >= rec.releaseT;
+    const laid = rec.path0 >= 0, released = !laid && rec.releaseT >= 0 && t >= rec.releaseT;
     // the tail thins to its point over the pull-away (not all at once when it lets go)
-    const neckK = released ? 1 : rec.valveCloseT >= 0 ? Math.min(1, Math.max(0, (t - rec.valveCloseT - rec.params.PEAK_T) / Math.max(1e-3, rec.releaseT - rec.valveCloseT - rec.params.PEAK_T))) ** 2 : 0;
+    const neckK = laid ? 0 : released ? 1 : rec.valveCloseT >= 0 ? Math.min(1, Math.max(0, (t - rec.valveCloseT - rec.params.PEAK_T) / Math.max(1e-3, rec.releaseT - rec.valveCloseT - rec.params.PEAK_T))) ** 2 : 0;
     const rN = this.rN, sN = this.sN, fN = this.fN, rT = this.rT;
     const settled = i => i < 0 || i >= n || frozenT[i] + SETTLE <= t;
     for (let i = 0; i < n; i++) {
@@ -245,7 +283,13 @@ export class FroyoRope {
     // the frame on from the node before it
     let lo = 0;
     while (lo < n && frozenT[lo] <= t) lo++;
-    if (lo < n) rmfForward(Ps, n, Nf, lo, FF, frozenT, t);
+    if (lo < n && !this.roll) rmfForward(Ps, n, Nf, lo, FF, frozenT, t);
+    else if (lo < n) {                    // carried on from the last landed node, less its own turn, plus the turn each will land with
+      const roll = this.roll, k = lo - 1;
+      if (k >= 0) { Nf[k * 3] = FF[k * 3]; Nf[k * 3 + 1] = FF[k * 3 + 1]; Nf[k * 3 + 2] = FF[k * 3 + 2]; turnFrames(Nf, Ps, n, k, lo, roll, -1); }
+      rmfForward(Ps, n, Nf, Math.max(0, lo), k >= 0 ? this._seed(Nf, k) : null, NEVER, t);
+      turnFrames(Nf, Ps, n, lo, n, roll, 1);
+    }
     for (let i = 0; i < lo; i++) { const o = i * 3; Nf[o] = FF[o]; Nf[o + 1] = FF[o + 1]; Nf[o + 2] = FF[o + 2]; }
     // a coil that has landed and slumped, among landed neighbours, never changes again (smoothing and bend limiting
     // reach a good way along the rope)
@@ -313,21 +357,23 @@ export class FroyoRope {
       const bS = Bx * Sx + By * Sy + Bz * Sz, bU = Bx * Ux + By * Uy + Bz * Uz;
       // the star's lobes fade out as the rope thins to the point of the tip (nothing for a ridge to be on)
       const thin = Math.min(1, Math.max(0, (r - 0.0022) / 0.0042));
-      const A = 0.15 * (1 - 0.2 * ss) * thin * thin * (3 - 2 * thin);
-      const s = j * h, rw = 12 * s, cw = Math.cos(rw), sw = Math.sin(rw);
-      const tws = twistAngle(s), cm0 = Math.cos(tws), sm0 = Math.sin(tws);
+      const A = (laid ? 0.21 : 0.15) * (1 - 0.2 * ss) * thin * thin * (3 - 2 * thin);
+      const s = j * h, rw = laid ? Math.PI / 2 + 0.22 * lane(s / 0.021, 20) : 12 * s, cw = Math.cos(rw), sw = Math.sin(rw);
+      const tws = laid ? 0 : twistAngle(s), cm0 = Math.cos(tws), sm0 = Math.sin(tws);
       const px = Q[o], py = Q[o + 1], pz = Q[o + 2];
       // in a bend tighter than the rope is thick, the inside of the bend is squashed instead of folding over
       let kx = K[o], ky = K[o + 1], kz = K[o + 2], kmax = Infinity;
       const kl = Math.hypot(kx, ky, kz);
       if (kl > 1e-6) { kx /= kl; ky /= kl; kz /= kl; kmax = 0.9 / kl; }
+      if (laid) for (let q = 0; q < LOBES; q++) LB[q] = 1 + 0.3 * lane(s / 0.019 + q * 5.3, q);      // no two ridges are quite the same height, or stay it
       for (let k = 0; k < RING; k++) {
         const c = TB.c[k], sn = TB.s[k];
         // the star: |sin(4 (phi + 3 s))| with its V rounded off, so lobes are round and the grooves between them narrow
         const sx = TB.s4[k] * cw + TB.c4[k] * sw, cx = TB.c4[k] * cw - TB.s4[k] * sw;
         const ab = Math.sqrt(sx * sx + EPS * EPS);
-        const crest = (ab - EPS) / ABN;
-        const fr = 1 + A * (crest - MU), fp = A * (LOBES / 2) * sx * cx / ab / ABN;
+        const amp = laid ? LB[Math.floor(k * LOBES / RING + rw / Math.PI + LOBES) % LOBES] : 1;
+        const crest = (ab - EPS) / ABN * amp;
+        const fr = 1 + A * (crest - MU), fp = A * (LOBES / 2) * sx * cx / ab / ABN * amp;
         const os = c * nS + sn * bS, ou = c * nU + sn * bU;
         const dos = -sn * nS + c * bS, dou = -sn * nU + c * bU;
         const qs = os * fr * ax * r, qu = ou * fr * ay * r;
@@ -423,6 +469,8 @@ export class FroyoRope {
       out[o] = ox; out[o + 1] = oy; out[o + 2] = oz;
     }
   }
+
+  _seed(Nf, k) { const s = this.seed || (this.seed = new Float32Array(this.n * 3)); for (let q = 0; q < 3; q++) s[k * 3 + q] = Nf[k * 3 + q]; return s; }
 
   _checkWinding(n) {
     // compare the faces' geometric normals against their vertex normals, all along the rope (one face alone can sit in a fold and

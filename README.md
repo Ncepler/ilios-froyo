@@ -14,8 +14,10 @@ local press, October 2026). The site follows those notes.
 site/                       the website: plain HTML + ES modules, no build step (three.js r169 vendored)
   index.html                page, styles, copy
   main.js                   the hero: machine, room, flavor picker, scroll timeline, camera
-  pour-sim.js               the pour, simulated in the browser (no three.js, also runs headless)
-  pour.js                   draws the simulated rope as star-ridged soft serve, scrubbable both ways
+  pour-lay.js               the pour: how the rope hangs, lands, necks and snaps (no three.js, also runs headless)
+  pour-light.js             its path-traced light, read back per vertex (assets/pour)
+  pour-sim.js               the older simulated pour, now a fallback
+  pour.js                   draws the rope as star-ridged soft serve, scrubbable both ways
   froyo.js / shade.js       the six flavours and the soft-serve material (wrapped light, pores, twist, bean specks)
   cup.js / cup-dims.js      the real-size Ilios cup, built in code
   bar.js                    "Top it off": the topping bar, live (scene, utensils, physics, sauces, swipe mode)
@@ -35,6 +37,7 @@ source/
   toppings/                 the topping pieces: a signed-distance modelling kit, one module per family (see its README)
   build_toppings.py         builds the pieces that fall into the cup into a packed GLB
   bowls/                    fills the bowls with physics and photographs them: hd, settle, soft, contents, shoot, develop
+  pour/                     the line the pour is laid along, and its light: path, stages, bake, pack
   dev/bowls.mjs             photographs bowls of the live bar; dev/bar_add.mjs adds toppings and photographs the cup
   dev/pieces.mjs            renders the pieces lab (site/_pieces.html) to a PNG, for judging pieces
   validate_pour.mjs         headless checks on the site's pour -> physics_report.json
@@ -96,36 +99,34 @@ star spout, bends and falls, and lands in the cup, which circles under the spout
 fills the cup in layers, builds the swirl over the rim, then the valve closes, the cup drops away and the tail
 breaks and curls into the tip. Scrolling back runs it backwards exactly.
 
-**How it's simulated** (`site/pour-sim.js`, runs once on page load in about 0.4 s):
+**How it moves** (`site/pour-lay.js`, about 0.1 s on page load):
 
-- Soft serve is a foam (about 50% air) that behaves as a yield-stress paste: under its yield stress it is a soft
-  solid, over it, it flows. Out of the spout that makes it a rope that keeps its thickness (it doesn't neck or
-  drip like a liquid), bends under its own weight over a few centimetres, and stops dead where it lands.
-- The rope is a chain of nodes (position-based dynamics) fed out of the nozzle at the extrusion speed (0.17 m/s,
-  a cup in about 8 s, as in the shop's videos): inextensible links, bending stiffness, gravity and air drag,
-  and sticky contact against the paper and the froyo already laid (cold soft serve is tacky). A node that lands
-  and stops freezes for good.
-- Laid coils are flattened ellipses (16% wider, 16% lower, area kept) and contact is measured in that shape, so new
-  coils sit on and press 7% into old ones.
-- The server's hand is a feedback controller over the pile's own height map, the way a server watches the cup:
-  spiral in and out to fill in layers, keep the spout about 2 cm over the pile and its cap out of the cup, a ring
-  at the rim, wind in for the swirl, lift slowly with the valve part open to draw the peak, then close and pull
-  away.
+- The line the rope ends up on is given, not simulated: `source/pour/path.py` writes a layer round the bottom of the bowl, a turn piled up
+  in the middle, and then the approved swirl from the still (`source/still/swirl.py`) with the sag it settled to. So the hero ends in the same
+  swirl the topping bar starts from.
+- What is worked out is how it gets there. The rope leaves the spout straight down and touches down along the coil it is making; it is thin in
+  the air and swells to its laid thickness as it lands (same volume). The hand keeps the spout about 2 cm over the coil and its cap out
+  of the cup, slows for the plume, and draws it up.
+- The valve shuts, the spout rises, and the rope still hanging is drawn into a neck and snaps. What is left turns over from the base up into
+  the hook in about a second.
 - Recorded at 240 Hz, only the nodes still moving, so any scroll position is an exact state, forwards or back.
+- `site/pour-sim.js` is the older, fully simulated pour (a chain of nodes with contact). The page uses it only if `path.json` can't be fetched.
 
-**How it's drawn** (`site/pour.js`, `site/froyo.js`): an 8-point star cross-section (the 20 mm star tip) swept
-along the rope with rotation-minimising frames, round while it falls and slumping into the wider laid coil after it
-lands. The laid coils are blended into each other (no crumpled facets where they overlap), the ridges fade out as
-the rope thins at the break so the tip is a smooth curl, and the swirl runs 3.2 turns to a proper peak. The material
-is soft serve rather than plastic: matte and creamy, with wrapped diffuse light that glows warm at the terminator
-(a cheap stand-in for light scattering inside the foam), fine pores, narrow dark valleys between coils (ambient
-occlusion written per vertex by the renderer), the twist's two flavors as soft-edged stripes that wind with the
-ridges, and vanilla bean specks.
+**How it's drawn** (`site/pour.js`): an 8-point star cross-section swept along the rope, round in the air and wider and lower once it lands.
+The ridges roll once round the rope per turn, wander a little, and no two are the same height.
 
-**Checks:** `node source/validate_pour.mjs physics_report.json` runs the same code and fails if the rope stretches
-over 5%, any coil ends up outside the paper or under the floor, the spout's cap enters the cup, the pour doesn't
-come to rest by itself, the swirl height is off, or scrubbing isn't exact. Current result: 779 nodes, 1.64 m of
-rope, link stretch p99 3.3%, nothing outside the paper, cap never in the cup, peak 6.1 cm over the rim, pass.
+**How it's lit** (`site/pour-light.js`, `site/froyo.js`): the soft light is path-traced ahead of time at 47 moments of the pour, inside the real
+machine, room and cup (`source/pour/bake.py`), with bounces between coils and a little spread inside the paste. It is stored by place on the
+rope (`site/assets/pour/light.webp`, node across, angle down) and faded between moments. One file serves every flavour: it holds light for
+froyo that keeps 94, 65 and 30% of what falls on it, and the shader picks between them per colour. Only the shine is live, patchy
+as on the real thing; grain and vanilla seeds ride in the paste. Without the file the froyo is lit live, as it used to be.
+
+To change the shape or the light: `path.py`, then, with the site served on :8080, `node source/pour/stages.mjs DIR`, `python source/pour/bake.py
+DIR 0,1,...,46 --spp 160` (split over the cores), `python source/pour/pack.py DIR site/assets/pour`. The page checks that light and rope belong together.
+
+**Checks:** `node source/validate_pour.mjs physics_report.json` runs the same code and fails if the rope stretches over 5%, any coil ends up
+outside the paper or under the floor, the spout's cap enters the cup, anything jumps, the swirl height is off, or scrubbing isn't exact
+(`--fallback` checks the simulated pour). Current result: 585 nodes, 1.23 m of rope, stretch p99 0.7%, peak 6.7 cm over the rim, pass.
 
 **The cup** (`site/cup.js`): the shop's white paper bowl, measured off photos of its own servings: 11.6 cm across the rolled
 rim, 6 cm deep, a gentle taper, with the gold sun and ILIOS FROYO printed straight onto the paper (`source/cup/emblem.py`).
@@ -265,9 +266,8 @@ PY=python source/bowls/shoot_all.sh /tmp/exr 4
 python source/bowls/develop.py /tmp/exr site/assets/bowls
 ```
 
-Keep `--flatten false --join false` for the machine (they would merge away the handle pivots). The pour needs no
-regeneration: it is simulated by the page. To tune it, change `POUR` in `site/pour-sim.js` and rerun
-`node source/validate_pour.mjs physics_report.json`.
+Keep `--flatten false --join false` for the machine (they would merge away the handle pivots). For the
+pour, see "How it's lit" above.
 
 ## Before this goes to the client
 

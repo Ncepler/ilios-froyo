@@ -5,10 +5,10 @@
 //   pull the handle -> a ribbon of froyo leaves the star spout -> the camera
 //   follows it down -> the cup circles under the spout while the swirl builds
 //   -> the tail breaks off, the tip curls, the handle springs back -> settle.
-// The froyo is simulated live when the page loads (pour-sim.js): a yield-stress rope fed out of the star spout
-// falls a few centimetres, lands, stops dead and slumps into coils that stack and fuse while the server circles the
-// cup; then the valve closes, the cup drops away and the tail folds over into the tip. It is recorded at 240 Hz and
-// drawn as a ridged rope for any time (pour.js), so scrolling scrubs the physics smoothly, forwards or back.
+// The pour is worked out when the page loads (pour-lay.js): the rope hangs from the star spout and is laid, coil by coil, along the
+// swirl the shop serves; then the valve closes, the spout pulls away, and the tail necks, snaps and curls over. It is recorded at
+// 240 Hz and drawn as a ridged rope for any time (pour.js), so scrolling scrubs it smoothly, forwards or back. The light on it is
+// path-traced ahead of time (pour-light.js). If those files are missing, a simpler pour is simulated instead (pour-sim.js).
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -17,8 +17,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildCup, cupMaterials, CUP } from './cup.js';
 import { simulatePour } from './pour-sim.js';
+import { loadPourLight, lightFits, setLightTime } from './pour-light.js';
+import { layPour } from './pour-lay.js';
 import { FroyoRope } from './pour.js';
-import { FLAVORS, photoOf, makeFroyoMaterial, setFlavorUniforms } from './froyo.js';
+import { FLAVORS, photoOf, makeFroyoMaterial, makePourMaterial, setFlavorUniforms } from './froyo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -185,7 +187,7 @@ manager.onProgress = (_u, done, total) => {
 const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
 const load = url => new Promise((res, rej) => loader.load(url, res, undefined, rej));
 
-let machine, room, handles = [], balls = [], cup, path, pour, rec, froyoMat, cupMats;
+let machine, room, handles = [], balls = [], cup, path, pour, lit = false, rec, froyoMat, cupMats;
 let nozzles = [], cupBases = [];
 const knobWorld = new THREE.Vector3();
 
@@ -194,7 +196,9 @@ Promise.all([
   load('assets/models/ilios-froyo-cup.glb'),
   load('assets/models/ilios-room.glb'),
   fetch('assets/pour-path.json').then(r => r.json()),
-]).then(([gm, gc, gr, pj]) => {
+  fetch('assets/pour/path.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+  loadPourLight('assets/pour/').catch(() => null),
+]).then(([gm, gc, gr, pj, swirl]) => {
   if (!renderer) return;
   machine = gm.scene;
   room = gr.scene;
@@ -244,8 +248,10 @@ Promise.all([
 
   const pmat = makeFroyoMaterial();
   froyoMat = pmat;
-  rec = simulatePour();
-  pour = new FroyoRope(rec, pmat);
+  rec = swirl ? layPour(swirl) : simulatePour();
+  lit = lightFits(rec); if (swirl && !lit) rec = layPour(swirl, { IN: 0.002 });
+                 // (without its baked light the froyo is lit live, like before)
+  pour = new FroyoRope(rec, lit ? makePourMaterial(64, rec.params.DS / 2) : pmat);
   cup.add(pour.mesh);                 // the simulation is in the cup's own frame
 
   setupToppings();
@@ -379,6 +385,7 @@ function pose(p) {
   }
 
   pour.setTime(p < POUR_P[0] ? 0 : t);
+  if (lit) setLightTime(t, pour.handAt(t, _hand)[1] - 0.0002);
   pour.mesh.visible = p >= POUR_P[0] - 1e-6 && pour.visible > 1;
 
   // camera
@@ -600,7 +607,7 @@ new IntersectionObserver(([e]) => {
 document.addEventListener('visibilitychange', () => document.body.classList.toggle('paused', document.hidden));
 
 // test hook: jump straight to a progress value (used by the screenshot harness)
-window.__ilios = { pOfT, pourInfo: () => ({ duration: rec.duration, valveCloseT: rec.valveCloseT, releaseT: rec.releaseT }), scene, camera, THREE, render: () => renderer.render(scene, camera), setP(p) { target = shown = p; loadK = 1; frame(p); }, cam: () => ({ tgt: camTgt.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), pos: camera.position.toArray(), fov: camera.fov, near: camera.near, cup: cup && cup.position.toArray() }), setFlavor };
+window.__ilios = { pour: () => pour, cupObj: () => cup, pOfT, pourInfo: () => ({ duration: rec.duration, valveCloseT: rec.valveCloseT, releaseT: rec.releaseT }), scene, camera, THREE, render: () => renderer.render(scene, camera), setP(p) { target = shown = p; loadK = 1; frame(p); }, cam: () => ({ tgt: camTgt.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), pos: camera.position.toArray(), fov: camera.fov, near: camera.near, cup: cup && cup.position.toArray() }), setFlavor };
 
 // section entrances
 const io = new IntersectionObserver(es => es.forEach(e => {

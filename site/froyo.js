@@ -9,6 +9,7 @@
 //   - a fine pore / grain normal
 
 import * as THREE from 'three';
+import { L, LIGHT_VERT, LIGHT_VERT_MAIN, LIGHT_FRAG } from './pour-light.js';
 import { NOISE_GLSL, installWrap } from './shade.js';
 
 // The shop's six flavours on three machines (docs/ILIOS-FIELD-NOTES.md): each machine pours its left flavour, a twist of
@@ -60,9 +61,11 @@ const FLAVOR_GLSL = `
     fc = mix(fc, mix(uColA, uColB, 0.5), (1.0 - streak) * 0.35 * uTwist);
     // tiny pores and grain make the colour very slightly uneven
     fc *= 0.965 + 0.07 * vnoise(vLocal * 700.0);
-    vec3 c = floor(vLocal * 520.0);
+    // vanilla seeds: a round fleck in a few of the cells
+    vec3 sq = vLocal * 430.0, c = floor(sq);
     float h = ${HASH};
-    float sp = mix(uSpeckA, uSpeckB, mm) * step(0.9965, h);
+    vec3 at = fract(sq) - 0.5 - 0.3 * (vec3(fract(h * 91.7), fract(h * 57.3), fract(h * 23.9)) - 0.5);
+    float sp = mix(uSpeckA, uSpeckB, mm) * step(0.955, h) * (1.0 - smoothstep(0.07, 0.13, length(at) + 0.05 * (vnoise(vLocal * 2600.0) - 0.5)));
     fc = mix(fc, vec3(0.05, 0.036, 0.028), sp * 0.9);
     diffuseColor.rgb = fc;
     g_wrap = 0.45; g_tint = vec3(1.0, 0.86, 0.72);
@@ -111,5 +114,34 @@ export function makeFroyoMaterial() {
   });
   m.defines = { WRAPLIGHT: '' };
   patch(m);
+  return m;
+}
+
+// The hero's froyo: its diffuse light is path-traced ahead of time (pour-light.js); only the shine is worked out live
+export function makePourMaterial(ring, pitch) {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: 0.46, metalness: 0, side: THREE.DoubleSide, clearcoat: 0.16, clearcoatRoughness: 0.2 });
+  m.defines = { RING: ring, PITCH: pitch.toFixed(6) };
+  // (the picture is toned for the camera, which greys colours a little: the pour's are set a touch deeper to land where the bar's do)
+  const inPaste = g => g.replaceAll('vLocal', 'vPaste').replace(/g_wrap[^;]*;[^;]*;/, '');
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U, L);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float m;\nattribute vec3 oc;\nattribute float rg;\nvarying float vM;\n' + LIGHT_VERT)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = m;\n' + LIGHT_VERT_MAIN);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vM;\n' + LIGHT_FRAG + NOISE_GLSL + 'uniform vec3 uColA; uniform vec3 uColB; uniform float uTwist; uniform float uSpeckA; uniform float uSpeckB;')
+      .replace('#include <color_fragment>', 'if (vHigh > uSpout) discard;\n#include <color_fragment>' + inPaste(FLAVOR_GLSL) + '\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0, 1.12, 1.14));')
+      // shinier in some places than others
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat wet = smoothstep(0.35, 0.65, 0.65 * vnoise(vPaste * 170.0) + 0.35 * vnoise(vPaste * 420.0));\nroughnessFactor = mix(0.56, 0.38, wet);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + inPaste(BUMP_GLSL))
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = mix(0.03, 0.2, wet);')
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        vec3 own = diffuseColor.rgb;
+        reflectedLight.directDiffuse = vec3(0.0);
+        reflectedLight.indirectDiffuse = own * uLamp * vec3(litFor(own.r), litFor(own.g), litFor(own.b));
+        float open = smoothstep(0.02, 0.75, vLit.b);
+        reflectedLight.directSpecular *= open; reflectedLight.indirectSpecular *= open; clearcoatSpecularDirect *= open; clearcoatSpecularIndirect *= open;`);
+  };
+  m.customProgramCacheKey = () => 'pourfroyo1';
   return m;
 }
