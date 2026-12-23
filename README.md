@@ -37,6 +37,7 @@ source/
   build.py / tex.py         Blender: cup, machine, room, materials, textures -> GLB
   toppings.py               the first, simpler topping pieces (toppings.glb, now only a fallback)
   render.py                 Cycles product renders
+  still/                    the photoreal froyo still: settled swirl + Cycles (see "The still")
   clearance.py              dispenser clearance check (written against the earlier baked pour)
   mpm.py, validate.py, bake_web.py, analyze.py, sim.py
                             earlier pour pipelines (MLS-MPM bake, elastic rope), superseded; kept for reference
@@ -126,6 +127,25 @@ rope, link stretch p99 3.4%, nothing outside the paper, cap never in the cup, pe
 drip-tray drains in the shop's videos: 9.6 cm across the rim, 7.4 cm across the base, 8.4 cm tall (16 oz), with the
 rolled rim and the printed cream square carrying the gold sun and ILIOS FROYO. The paper and gold-foil materials
 come from `ilios-froyo-cup.glb`.
+
+## The still: `source/still/`
+
+A photoreal still of the plain swirl (`renders/cup-still.jpg`), rendered offline in Cycles. The site doesn't use it.
+
+```
+pip install bpy numpy scipy numba scikit-image      # Python 3.13, bpy 5.3
+node source/still/pour_dump.mjs rope.json           # the site's pour simulation, closer spout, 4 turns
+python source/still/swirl.py rope.json swirl.npz    # star-ridged solid, then settling (about 80 s on 4 cores)
+python source/still/check_swirl.py swirl.npz        # closed, one piece, inside the paper, clear of the rim
+python source/still/still.py swirl.npz out.png --width 1200 --samples 110
+```
+
+- **Settling:** the laid swirl is treated as a yield-stress foam (620 kg/m3, 250 Pa) in a 3D material-point simulation.
+  Under its own weight it flows only where the load passes the yield stress. `--tau` sets how firm the froyo is: 250
+  stands, 145 is visibly melting. It is stopped after 0.17 s, while the peak is still creeping, so `--time` matters too.
+- **Set by hand, not simulated:** the thinned neck and curl of the tip, and the drag lines and tears in the ridges.
+- **Material:** random-walk subsurface scattering at 1.5 mm, with uneven wet and frosted patches.
+- The cup, emblem, marble and wall are the site's own.
 
 ## Top it off: the topping bar
 
