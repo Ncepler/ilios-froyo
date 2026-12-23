@@ -648,14 +648,14 @@ function setupToppings() {
     if (started || !rec) return;
     started = true;
     try {
-      // the modelled pieces (source/toppings) and their settled heaps; the older procedural pieces fill in what is not modelled yet
-      const [tm, heaps, mod] = await Promise.all([
+      // the modelled pieces that go in your cup (source/toppings) and the filled bowls (source/bowls); the older procedural pieces are the fallback
+      const [tm, bowls, mod] = await Promise.all([
         load('assets/models/toppings-v2.glb').catch(() => null),
-        fetch('assets/bar-heaps.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetch('assets/bowls/bowls.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
         import('./bar.js'),
       ]);
       const tg = tm ? null : await load('assets/models/toppings.glb');     // the older, simpler pieces, only if the modelled ones did not load
-      bar = await mod.initBar({ canvas: el, froyoRec: rec, froyoMaterial: froyoMat, cupMats, toppingsScene: tg && tg.scene, modelledScene: tm && tm.scene, heaps: tm ? heaps : {}, roomScene: room, dpr, reduced: RM.matches, ui });
+      bar = await mod.initBar({ canvas: el, froyoRec: rec, froyoMaterial: froyoMat, cupMats, toppingsScene: tg && tg.scene, modelledScene: tm && tm.scene, bowls, roomScene: room, dpr, reduced: RM.matches, ui });
       root.classList.add('bar-on');
       // keyboard: every topping is a button too
       keys.innerHTML = mod.BAR.map(d => `<li><button type="button" data-key="${d.key}">Add ${d.label}</button></li>`).join('');

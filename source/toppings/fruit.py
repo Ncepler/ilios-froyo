@@ -15,12 +15,13 @@ def _berry(P, R, H, seed):
     e2 = sd_ellipsoid(P, (0, 0.26 * H, 0), (0.62 * R, 0.30 * H, 0.62 * R))
     d = smin(e1, e2, 4.5 * MM)
     d = smax(d, -sd_sphere(P, (0, H * 1.10, 0), R * 0.45), 1.5 * MM)      # the well the calyx sits in
-    return d + 0.45 * MM * fbm(P / (7 * MM), 2, seed)
+    f1, _, _ = worley(P / (2.25 * MM), 5)                                  # every seed sits in its own dimple (same cells as the paint)
+    return d + 0.45 * MM * fbm(P / (7 * MM), 2, seed) + 0.42 * MM * smoothstep(0.46, 0.16, f1) - 0.22 * MM * smoothstep(0.2, 0.08, f1)
 
 
 def strawberry(i, kind=None):
     rng = np.random.default_rng(1000 + i)
-    kinds = ['chunk', 'chunk', 'quarter', 'chunk', 'slice', 'quarter', 'chunk', 'half']
+    kinds = ['quarter', 'chunk', 'half', 'quarter', 'chunk', 'quarter', 'half', 'quarter']
     kind = kind or kinds[i % len(kinds)]
     R = rng.uniform(10.5, 12.5) * MM
     H = rng.uniform(24, 29) * MM
@@ -75,7 +76,7 @@ def strawberry(i, kind=None):
         lo, hi = np.array([-R - MM, y0 - th - 2 * MM, -R - MM]), np.array([R + MM, y0 + th + 2 * MM, R + MM])
         voxel = 0.8 * MM
 
-    red_deep, red, pink, core, seedc, dark = lin('#8d0b17'), lin('#c3111d'), lin('#ef7f88'), lin('#f7e4d9'), lin('#e9c260'), lin('#6e0912')
+    red_deep, red, pink, core, seedc, dark = lin('#a00d12'), lin('#d01c1a'), lin('#ee6a55'), lin('#f8cdb0'), lin('#e6b24e'), lin('#7a0a0f')
 
     def paint(V, N, field):
         d = -berry(V)                                   # depth below the skin
@@ -86,8 +87,8 @@ def strawberry(i, kind=None):
         ang = np.arctan2(z, x)
         fib = vnoise(np.stack([np.cos(ang) * 4.5, np.sin(ang) * 4.5, y / (4.5 * MM)], 1), 3)
         # flesh: pale core, pink, then the deep red outer layer; white fibres run out from the core
-        flesh = mix(core, pink, smoothstep(0.08, 0.42, rn + 0.06 * fib))
-        flesh = mix(flesh, red, smoothstep(0.42, 0.86, rn + 0.05 * fib))
+        flesh = mix(core, pink, smoothstep(0.02, 0.26, rn + 0.08 * fib))
+        flesh = mix(flesh, red, smoothstep(0.26, 0.66, rn + 0.08 * fib))
         flesh = mix(flesh, red_deep, smoothstep(2.2 * MM, 0.5 * MM, d) * 0.7)
         flesh = mix(flesh, core, np.clip(fib * 0.35, 0, 1) * smoothstep(0.78, 0.3, rn) * 0.7)
         # skin: glossy red with the yellow seeds (achenes) each in a small dimple
@@ -244,7 +245,7 @@ def pineapple(i):
             d = d - 0.9 * MM * np.clip(1 - (P[:, 0] / half[0]) ** 2, 0, 1) * smoothstep(zf - 3 * MM, zf, P[:, 2])
         return d
 
-    light, mid, pale, dark = lin('#f9ec96'), lin('#f4dc5c'), lin('#fdf6c6'), lin('#ebc940')
+    light, mid, pale, dark = lin('#f6d468'), lin('#efb836'), lin('#fae6a4'), lin('#dd9d22')
     corec, coredk = lin('#f7efc2'), lin('#e8d890')
     ext = half.max() * 1.45 + 2 * MM
 
@@ -296,7 +297,7 @@ def honeydew(i):
             d = smax(d, P @ cut_n - cut_d, 1.0 * MM)
         return d + 0.07 * MM * vnoise(P / (0.9 * MM), 240 + i)
 
-    green, cream, deep = lin('#d3e5a4'), lin('#eef4cd'), lin('#bfda86')
+    green, cream, deep = lin('#bfd880'), lin('#dbe8a8'), lin('#a5c763')
     ext = R * 1.15
 
     def paint(V, N, field):
@@ -330,7 +331,7 @@ def _kiwi_color(Q, Rk, seed, ex=1.0, ez=0.88):
     th = np.arctan2(ze, xe)
     rn = rho / Rk
     wob = fbm(np.stack([np.cos(th) * 1.5, np.sin(th) * 1.5, y / (5 * MM)], 1), 2, seed)
-    outer, outer2, inner, pale, corec = lin('#79b72b'), lin('#8cc233'), lin('#a8cf4a'), lin('#d6e98f'), lin('#eef0c6')
+    outer, outer2, inner, pale, corec = lin('#5c9420'), lin('#70a62b'), lin('#8fb83c'), lin('#bdd272'), lin('#e6e6b4')
     col = mix(outer, outer2, 0.5 + 0.5 * wob)
     col = mix(col, inner, smoothstep(0.9, 0.3, rn + 0.07 * wob))
     nr = int(max(14, round(2 * math.pi * Rk * 0.55 / (1.9 * MM))))
@@ -414,7 +415,7 @@ def kiwi(i):
         Q = V @ Rm + off
         col, seeds, core = _kiwi_color(Q, Rk, 430 + i, *eaxes)
         edge = smoothstep(120, 700, _convex(field, V, 0.5 * MM))
-        col = mix(col, lin('#a9d24c'), edge * 0.3)
+        col = mix(col, lin('#8dbb3c'), edge * 0.3)
         rough = 0.10 + 0.05 * fbm(V / (2.5 * MM), 2, 440 + i) + 0.12 * core - 0.03 * seeds
         sss = 0.7 - 0.5 * seeds + 0.2 * edge
         return col, rough, np.clip(sss, 0.05, 1), np.ones(len(V))
@@ -527,7 +528,7 @@ def grape(i):
             d = smax(d, P @ cut_n - cut_d, 0.5 * MM)
         return d
 
-    g1, g2, gc = lin('#bddb66'), lin('#dfeb96'), lin('#dfeaa8')
+    g1, g2, gc = lin('#9fbf45'), lin('#bdd267'), lin('#dfeaa8')
     flesh, flesh2, rim = lin('#f0f7d0'), lin('#dcec9c'), lin('#a8c850')
     ext = a * 1.1
     lo, hi = np.array([-ext, -a - 2 * MM, -ext]), np.array([ext, a + 3 * MM, ext])
@@ -541,7 +542,7 @@ def grape(i):
         vein = vnoise(np.stack([np.cos(th) * 3.0, np.sin(th) * 3.0, y / (7 * MM)], 1), 620 + i)
         col = mix(col, g2, smoothstep(0.2, 0.8, vein) * 0.35)
         bl = smoothstep(0.1, 0.6, fbm(V / (2.4 * MM), 3, 630 + i) + 0.1)
-        col = mix(col, lin('#e6eed0'), bl * 0.35)
+        col = mix(col, lin('#d3dfb0'), bl * 0.22)
         rho = np.hypot(x, z)
         top = smoothstep(a - 2.6 * MM, a - 0.4 * MM, y)
         nubm = top * smoothstep(1.6 * MM, 0.9 * MM, rho)

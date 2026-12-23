@@ -17,6 +17,7 @@ import { buildCup, CUP, RIM_IN, rIn } from './cup.js';
 import { FroyoRope } from './pour.js';
 import * as PC from './bar-pieces.js';
 import { bowlGeometry, buildHeap } from './bar-heap.js';
+import { BowlReliefs, contactShadow } from './bowl-relief.js';
 import { Post } from './post.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -83,7 +84,7 @@ const SELF = BAR.filter(b => b.zone !== 'warm');
 const WARM = BAR.filter(b => b.zone === 'warm');
 
 export async function initBar(o) {
-  const { canvas, froyoRec, froyoMaterial, cupMats, toppingsScene, modelledScene, roomScene, dpr, reduced, ui, heaps = {} } = o;
+  const { canvas, froyoRec, froyoMaterial, cupMats, toppingsScene, modelledScene, roomScene, dpr, reduced, ui, heaps = {}, bowls = null } = o;
 
   // ------------------------------------------------------------------ renderer and room
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -155,6 +156,9 @@ export async function initBar(o) {
   const modelled = modelledScene ? PC.modelledPieces(modelledScene) : {};
   const kataifi = modelled.kataifi || glb.kataifi || [];
   const pickables = [];
+  // the filled bowls themselves: path-traced pictures on relief (bowl-relief.js); without them the bar builds simple ones
+  const reliefs = new BowlReliefs(bowls, 'assets/bowls', { onReady: () => wake(), anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+  scene.userData.reliefs = (r, cam, stage) => reliefs.drawForAO(r, cam, stage);
   let built = 0;
   for (const it of items) {
     if (++built % 3 === 0) await idle();
@@ -167,12 +171,14 @@ export async function initBar(o) {
     it.group.position.set(it.x, 0, it.z);
     scene.add(it.group);
     it.matFor = matFor;
-    buildStation(it, mats, pieceMat, jellyMat);
+    it.photo = reliefs.has(it.def.key);
+    if (it.photo) buildPhotoStation(it, mats, reliefs); else buildStation(it, mats, pieceMat, jellyMat);
     it.group.traverse(m => { if (m.isMesh) { m.userData.item = it; pickables.push(m); } });
     it.label = buildLabel(it, mats);
     if (it.label) { scene.add(it.label); it.label.traverse(m => { if (m.isMesh) { m.userData.item = it; pickables.push(m); } }); }
     it.tool = buildTool(it.def.tool, it, mats);
     scene.add(it.tool.root);
+    if (it.relief) { it.relief.tool = (a, b) => it.tool.ends(a, b); it.relief.toolR = it.tool.shadeR; }
     if (it.def.tool === 'jar' || it.def.tool === 'jug') it.tool.root.traverse(m => { if (m.isMesh) pickables.push(m); });
     it.busy = false;
   }
@@ -245,6 +251,7 @@ export async function initBar(o) {
     camera.lookAt(camTgt);
     key.position.set(x - 0.6, 1.6, 1.2);
     key.target.position.set(x, 0, -0.1);
+    reliefs.update(camera);
     // which part of the line you are at
     ui.onProgress && ui.onProgress(p, x < selfEnd - COL * 0.2 ? (x < items.find(i => i.def.zone === 'candy').x - 0.1 ? 'fruit' : 'candy') : x < X_REG - 0.45 ? 'warm' : 'pay');
   }
@@ -708,6 +715,7 @@ export async function initBar(o) {
     ui.onHover && ui.onHover(hover ? hover.def : null, e);
   }
   function highlight(it, on) {
+    if (it.relief && it.relief.mesh) it.relief.mesh.material.uniforms.glow.value = on ? 0.1 : 0;
     it.group.traverse(m => { if (m.isMesh && m.material && m.material.emissive && m.userData.glow !== undefined) m.material.emissiveIntensity = on ? 0.18 : 0; });
     if (it.label) it.label.position.y = it.label.userData.y + (on ? 0.004 : 0);
   }
@@ -838,6 +846,7 @@ export async function initBar(o) {
   resize();
   place(0);
   // compile every shader off the main thread where the browser can, before the bar is first seen
+  reliefs.update(camera);
   try { await renderer.compileAsync(scene, camera); } catch (e) { /* older three/browsers: compiles on first draw */ }
 
   const api = {
@@ -854,7 +863,7 @@ export async function initBar(o) {
     },
     add(key) { add(items.find(i => i.def.key === key)); },
     undo, clear,
-    get items() { return items; },
+    get items() { return items; }, reliefs,
     scene, camera, post, renderer, render: () => post.render(),
     jump(p) { target = shown = clamp(p); place(shown); post.render(); },
     get progress() { return shown; },
@@ -1310,6 +1319,24 @@ function variantsFor(def, glb, modelled) {
   return [];
 }
 
+// a bowl whose filling is a picture on relief: only its outline is built here, to be clicked and to cast the shadow
+function buildPhotoStation(it, M, reliefs) {
+  const def = it.def, G = it.group, shell = new THREE.Group();
+  let geo;
+  if (def.bowl === 'skillet') {
+    const prof = [[0, 0], [0.086, 0], [0.1015, 0.044], [0.1, 0.0465], [0.0985, 0.044], [0.083, 0.03], [0, 0.03]].map(p => new THREE.Vector2(...p));
+    geo = new THREE.LatheGeometry(prof, 48).translate(0, 0.02, 0);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.165, 12), M.wood);
+    h.rotation.x = -Math.PI / 2 + 0.18; h.position.set(0, 0.071, -0.1815); h.castShadow = true; shell.add(h);
+  } else if (def.bowl === 'tray') geo = new THREE.BoxGeometry(0.222, 0.044, 0.162).translate(0, 0.022, 0);
+  else geo = bowlGeometry(def.bowl, 2.3);               // the rim the piles were settled against (source/bowls/vessel.py)
+  const bowl = new THREE.Mesh(geo, M.ceramic); bowl.castShadow = true; shell.add(bowl);
+  G.add(shell);
+  if (def.bowl !== 'skillet') G.add(def.bowl === 'tray' ? contactShadow(0.135, 0.105) : contactShadow(0.098, 0.098));
+  it.heapTop = reliefs.top(def.key);
+  it.relief = reliefs.add(def.key, G, shell);
+}
+
 function buildStation(it, M, pieceMat, jellyMat) {
   const def = it.def, G = it.group, R = PC.rng(def.key.length * 977 + Math.round(it.x * 100));
   if (def.bowl === 'skillet') {
@@ -1751,7 +1778,7 @@ function buildTool(type, it, M) {
   if (type === 'jar' || type === 'jug') {
     rest.pos.set(it.x, 0, it.z);
   } else if (def.bowl === 'skillet') {
-    rest.pos.set(it.x + 0.02, 0.06, it.z - 0.01);
+    rest.pos.set(it.x + 0.02, it.photo ? it.heapTop + 0.006 : 0.06, it.z - 0.01);
     rest.q.setFromEuler(new THREE.Euler(-0.55, 0.3, 0));
   } else {
     const top = it.heapTop || 0.06;
@@ -1775,6 +1802,8 @@ function buildTool(type, it, M) {
       root.position.copy(target).sub(off);
       root.updateMatrixWorld(true);
     },
+    shadeR: type === 'tongs' ? 0.011 : type === 'disher' ? 0.012 : 0.0085,
+    ends(a, b) { root.updateMatrixWorld(true); body.localToWorld(a.set(0, 0, 0)); body.localToWorld(b.set(0, 0, 0.2)); },
     tipWorld(out) { scoop.updateMatrixWorld(true); return scoop.getWorldPosition(out); },
   };
   // where the working end sits at rest

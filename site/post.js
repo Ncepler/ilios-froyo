@@ -13,7 +13,29 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // GTAOPass draws the whole scene with a normal material to find the creases; glass and other see-through things must not
 // count there (a pane of glass in front of the bowls would shade them all)
+// The photographed bowls (bowl-relief.js) carry their own contact shadows. They are drawn into the crease map after everything
+// else, so they hide what stands behind them and shade the counter, with alpha 0 meaning "leave this pixel as it is".
 class AOPass extends GTAOPass {
+  constructor(...a) {
+    super(...a);
+    this.reliefScene = new THREE.Scene();
+    const m = this.blendMaterial;
+    m.uniforms.tKeep = { value: null };
+    m.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse, tKeep; varying vec2 vUv;
+      void main() { float ao = texture2D(tDiffuse, vUv).r, keep = texture2D(tKeep, vUv).a; gl_FragColor = vec4(vec3(mix(1.0, ao, intensity * keep)), 1.0); }`;
+    m.needsUpdate = true;
+  }
+  renderOverride(renderer, material, target, color, alpha) {
+    super.renderOverride(renderer, material, target, color, alpha);
+    if (target !== this.normalRenderTarget) return;
+    this.blendMaterial.uniforms.tKeep.value = target.texture;
+    const draw = this.scene.userData.reliefs;
+    if (!draw) return;
+    const auto = renderer.autoClear; renderer.autoClear = false;
+    renderer.setRenderTarget(target);
+    draw(renderer, this.camera, this.reliefScene);
+    renderer.autoClear = auto;
+  }
   overrideVisibility() {
     super.overrideVisibility();
     this.scene.traverse(o => {
