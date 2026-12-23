@@ -18,6 +18,19 @@ import lib  # noqa: E402
 import pack  # noqa: E402
 
 
+def slim(p, tris=2400):
+    """a photo-detail piece brought down to a triangle budget the page can draw"""
+    import meshoptimizer as mo
+    import numpy as np
+    V, F = np.ascontiguousarray(p['V'], np.float32), np.ascontiguousarray(p['F'], np.uint32).reshape(-1)
+    out = np.zeros_like(F)
+    n = mo.simplify(out, F, V, F.size, len(V), 12, tris * 3, 0.03, 0)
+    used, idx = np.unique(out[:n], return_inverse=True)
+    q = {k: (v[used] if isinstance(v, np.ndarray) and len(v) == len(V) and k != 'F' else v) for k, v in p.items()}
+    q['F'] = idx.reshape(-1, 3).astype(np.asarray(p['F']).dtype)
+    return q
+
+
 def registry():
     import baked
     import baked2
@@ -26,6 +39,12 @@ def registry():
     reg = {}
     for m in (fruit, candy, baked, baked2):
         reg.update(m.PIECES)
+    # the ones remodelled for the photographed bowls (source/bowls/hero.py): what falls into the cup must be what is in the bowl
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bowls'))
+    import hero
+    for k, (fn, n) in hero.PIECES.items():
+        if k in reg:
+            reg[k] = {**reg[k], 'fn': lambda i, fn=fn: slim(fn(i)), 'n': n}
     return reg
 
 

@@ -19,19 +19,22 @@ site/                       the website: plain HTML + ES modules, no build step 
   froyo.js / shade.js       the six flavours and the soft-serve material (wrapped light, pores, twist, bean specks)
   cup.js / cup-dims.js      the real-size Ilios cup, built in code
   bar.js                    "Top it off": the topping bar, live (scene, utensils, physics, sauces, swipe mode)
-  bar-heap.js               the bowls and the settled heaps of pieces in them
+  bowl-relief.js            the filled bowls: path-traced pictures projected onto relief built from their depth maps
+  bar-heap.js               the bowl shapes, and plain live heaps (only used if the pictures are missing)
   bar-pieces.js             topping materials, loader for the modelled pieces, procedural fallbacks
   post.js                   the bar's ambient-occlusion pass and tone mapping
   bar-list.js               plain-text bar list, used when WebGL is off
   2/                        option two: the whole site with no 3D (one HTML file + img/), see below
   assets/models/            machine, room, cup materials, topping-v2 pieces (glTF, meshopt)
-  assets/bar-heaps.json     every bowl's settled pile (piece, position, rotation), from Blender's rigid-body physics
+  assets/bowls/             every filled bowl from three angles (webp), its depth (bin) and the lens they were shot with
 models/                     the same GLBs for use elsewhere (plus Draco versions)
 renders/                    Cycles product renders
 docs/ILIOS-FIELD-NOTES.md   flavors, toppings, store layout, directions, sources
 source/
   toppings/                 the topping pieces: a signed-distance modelling kit, one module per family (see its README)
-  build_toppings.py         builds the pieces into a packed GLB, and with --heaps settles every bowl in Blender
+  build_toppings.py         builds the pieces that fall into the cup into a packed GLB
+  bowls/                    fills the bowls with physics and photographs them: hd, settle, soft, contents, shoot, develop
+  dev/bowls.mjs             photographs bowls of the live bar; dev/bar_add.mjs adds toppings and photographs the cup
   dev/pieces.mjs            renders the pieces lab (site/_pieces.html) to a PNG, for judging pieces
   validate_pour.mjs         headless checks on the site's pour -> physics_report.json
   build.py / tex.py         Blender: cup, machine, room, materials, textures -> GLB
@@ -176,16 +179,13 @@ you are.
   rolls have a spiral and pooled icing; kataifi and coconut are swept strands and ribbons. Every variant of a family
   is different (size, cut, ripeness). One shader per surface class (matte, wet fruit, candy shell, chocolate, jelly)
   adds gloss, a micro bump and light passing through thin or translucent parts.
-- **Bowls are filled by physics.** Each bowl's pile is settled ahead of time and stored in `assets/bar-heaps.json` (about
-  7,000 visible pieces across 24 bowls, 60 to 1,000 per bowl, 460 KB). Chunky pieces (strawberries, mango, kiwi, gummy
-  bears, M&M's, brownies and so on, 18 bowls) are dropped into the bowl in Blender's rigid-body engine and left to rest
-  on each other, leaning and overlapping. Bowls of tiny pieces (chips, Oreo crumble, coconut, granola, Biscoff shards)
-  would take hours that way, so those are deposited onto a height field: each piece lands in the lowest of several
-  random spots, in an orientation it could rest in (plates flat, ribbons along the surface). The page draws piles as
-  instanced meshes using decimated copies of the pieces (they are 25 to 40 px on screen), which keeps the whole line
-  near 3 million triangles a frame with the occlusion pass on. Servings and everything in the cup use the full meshes.
-  The pieces ship as one 4.4 MB file, quantised and meshopt-compressed (`source/toppings/pack.py`; the same data as
-  float32 is 17 MB).
+- **Bowls are filled by physics, then photographed.** Finer versions of the same pieces are poured into each bowl and left to
+  come to rest (`source/bowls/`): Blender's rigid bodies for chunky pieces, a small soft-body solver for worms, sour belts,
+  coconut and sprinkles. Each full bowl is then path-traced in Cycles from three places along the line, with light passing
+  through fruit and gummies, and saved with its depth. The page turns the depth into a surface, projects the pictures back
+  onto it and blends them by where you stand (`site/bowl-relief.js`), so bowls turn as you walk past and the spoons stand
+  in the food. The pictures are linear light and go through the page's own tone mapping. They load as you approach.
+  What falls into the cup is still real geometry, 184 pieces in one 4.3 MB file (`source/toppings/pack.py`).
 - **Lighting:** one warm key light with a soft shadow, a cool rim from behind, a little sky and room reflection, and a
   screen-space ambient-occlusion pass (`site/post.js`) for the contact shadows in every crease. The glass guard is a
   reflection-only layer: clear glass has no body colour, and it used to veil the bowls behind it. Weak devices drop
@@ -240,12 +240,16 @@ npx gltf-transform optimize /tmp/out/ilios-softserve-machine.glb site/assets/mod
     --compress meshopt --texture-compress webp --texture-size 2048 --simplify false --flatten false --join false
 ```
 
-The toppings (about 20 minutes on 4 cores; needs `scikit-image meshoptimizer` and `bpy` for the heaps, see
-`source/toppings/README.md`):
+The toppings that fall into the cup (needs `scikit-image meshoptimizer`), then the filled bowls (needs `bpy numba OpenEXR`
+as well; the shoot takes about an hour on 4 cores and resumes where it stopped):
 
 ```
-python source/build_toppings.py /tmp/full --heaps --jobs 3
-cp /tmp/full.glb site/assets/models/toppings-v2.glb && cp /tmp/full-heaps.json site/assets/bar-heaps.json
+python source/build_toppings.py /tmp/full && cp /tmp/full.glb site/assets/models/toppings-v2.glb
+export BOWL_CACHE=/tmp/bowls
+python source/bowls/hd.py strawberry mango ...        # the fine pieces
+python source/bowls/settle.py strawberry,mango,...    # rigid piles;  soft.py worms,sour,coconut,jimmies,sprinkles
+PY=python source/bowls/shoot_all.sh /tmp/exr 4
+python source/bowls/develop.py /tmp/exr site/assets/bowls
 ```
 
 Keep `--flatten false --join false` for the machine (they would merge away the handle pivots). The pour needs no

@@ -1209,6 +1209,7 @@ async function makeMaterials(roomScene) {
   M.oak = new THREE.MeshStandardMaterial({ color: '#a88a68', roughness: 0.66 });
   M.steel = new THREE.MeshStandardMaterial({ color: '#d9d9d6', roughness: 0.22, metalness: 1 });
   M.blackPlastic = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.4 });
+  M.jarGlass = new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.04, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });      // glass: only its reflections
   M.clear = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.08, transparent: true, opacity: 0.35, depthWrite: false });
   // clear glass has no body colour: all it does is reflect a few percent of the room. It used to be lit like a pale surface at
   // 7% alpha (HDR bright, clamped on the canvas but not in the post pass's float buffer), which veiled every bowl behind it.
@@ -1337,6 +1338,43 @@ function buildPhotoStation(it, M, reliefs) {
   it.relief = reliefs.add(def.key, G, shell);
 }
 
+function lathe(pts, n) { return new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n); }
+function contactShadowAt(r, x, z) { const m = contactShadow(r, r); m.position.x = x; m.position.z = z; return m; }
+
+function honeyMaterial() {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#8a4a04', roughness: 0.12, ior: 1.49, clearcoat: 0.6, clearcoatRoughness: 0.04, emissive: '#000000' });
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { // how much honey the light came through: a chord of the jar, longest in the middle
+        float c = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+        vec3 thru = exp(-vec3(0.34, 1.38, 6.5) * (0.22 + 1.2 * c));
+        // the jar is a thick lens: the lamp behind your shoulder gathers in a bright upright band on the far side, and the pale
+        // counter shows through near the foot
+        vec3 n = normalize(vNormal); float side = abs(n.y) < 0.6 ? 1.0 : 0.0;
+        float band = side * exp(-pow((n.x - 0.62) / 0.17, 2.0)), foot = side * smoothstep(-0.012, -0.052, vHy);
+        totalEmissiveRadiance += thru * vec3(0.92, 0.80, 0.6) * (0.62 + 0.75 * band + 0.55 * foot); }`);
+    sh.fragmentShader = 'varying float vHy;\n' + sh.fragmentShader;
+    sh.vertexShader = 'varying float vHy;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHy = position.y;');
+  };
+  return m;
+}
+
+// flaky sea salt: a low mound of thin, broken, hollow-sided crystals catching the light at every angle
+function saltFlakes(R, x, z) {
+  const N = 1500, g = new THREE.CylinderGeometry(0.0014, 0.0021, 0.0006, 4, 1).toNonIndexed(); g.computeVertexNormals();
+  const im = new THREE.InstancedMesh(g, new THREE.MeshPhysicalMaterial({ color: '#f7f5f0', roughness: 0.28, clearcoat: 0.5, clearcoatRoughness: 0.1, emissive: '#b4b2ae', emissiveIntensity: 0.22 }), N);
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const r = 0.035 * Math.sqrt(R()), a = R() * Math.PI * 2, top = 0.0165 + 0.0085 * (1 - (r / 0.036) ** 2);
+    o.position.set(x + Math.cos(a) * r, top - 0.0016 * R(), z + Math.sin(a) * r);
+    o.rotation.set((R() - 0.5) * 1.7, R() * 6.3, (R() - 0.5) * 1.7); const k = 0.45 + 1.1 * R() * R(); o.scale.set(k * (0.7 + 0.6 * R()), 0.7 + 0.7 * R(), k); o.updateMatrix();
+    im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setScalar(0.88 + 0.12 * R()));
+  }
+  im.receiveShadow = true;
+  const bed = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 8, 0, 6.2832, 0, 1.5708).scale(0.0355, 0.0085, 0.0355).translate(x, 0.0135, z), new THREE.MeshStandardMaterial({ color: '#ece8e0', roughness: 0.7 }));
+  const grp = new THREE.Group(); grp.add(bed, im); return grp;
+}
+
 function buildStation(it, M, pieceMat, jellyMat) {
   const def = it.def, G = it.group, R = PC.rng(def.key.length * 977 + Math.round(it.x * 100));
   if (def.bowl === 'skillet') {
@@ -1353,19 +1391,19 @@ function buildStation(it, M, pieceMat, jellyMat) {
   }
   if (def.bowl === 'jar') {
     // the honey drizzler: a glass jar of honey with a steel top, on the customer side of the glass
-    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.04, 0.12, 32), M.clear.clone());
-    jar.position.y = 0.06; jar.userData.glow = 1; G.add(jar);
-    const honey = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.037, 0.085, 32), new THREE.MeshPhysicalMaterial({ color: '#c47c08', roughness: 0.1, transparent: true, opacity: 0.85, emissive: '#4a2600' }));
-    honey.position.y = -0.015; jar.add(honey);
+    const jar = new THREE.Mesh(lathe([[0, 0], [0.036, 0], [0.0395, 0.003], [0.04, 0.008], [0.04, 0.094], [0.0385, 0.103], [0.033, 0.111], [0.0315, 0.114], [0.0315, 0.121]], 56).translate(0, -0.06, 0), M.jarGlass);
+    jar.position.y = 0.06; jar.renderOrder = 3; jar.castShadow = true; G.add(jar);
+    // the honey: light goes through it, so it glows deep amber in the middle and pale gold where the jar thins toward its edge and foot
+    const honey = new THREE.Mesh(lathe([[0, 0], [0.033, 0], [0.0385, 0.002], [0.0393, 0.007], [0.0393, 0.0815], [0.0388, 0.0822], [0.037, 0.0808], [0.03, 0.0802], [0, 0.08]], 56).translate(0, -0.056, 0), honeyMaterial());
+    honey.userData.glow = 1; jar.add(honey);
     it.toolAnchor = jar;
     return;
   }
   if (def.bowl === 'jug') {
     // olive oil in a painted ceramic jug, and the flaky salt in a little dish
-    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.032, 0.022, 32), M.ceramic.clone());
-    dish.position.set(0.09, 0.011, 0.03); dish.userData.glow = 1; G.add(dish);
-    const salt = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.004, 32), new THREE.MeshStandardMaterial({ color: '#fbfaf6', roughness: 0.4 }));
-    salt.position.set(0.09, 0.02, 0.03); G.add(salt);
+    const dish = new THREE.Mesh(lathe([[0, 0], [0.026, 0], [0.028, 0.002], [0.036, 0.012], [0.0405, 0.021], [0.0405, 0.0225], [0.039, 0.0225], [0.034, 0.013], [0.026, 0.006], [0, 0.005]], 56), M.ceramic.clone());
+    dish.position.set(0.09, 0, 0.03); dish.castShadow = dish.receiveShadow = true; dish.userData.glow = 1; G.add(dish, contactShadowAt(0.05, 0.09, 0.03));
+    G.add(saltFlakes(R, 0.09, 0.03));
     return;
   }
   if (def.bowl === 'tray') { buildSauceTray(it, G, M); return; }
