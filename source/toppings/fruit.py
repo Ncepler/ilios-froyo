@@ -15,8 +15,8 @@ def _berry(P, R, H, seed):
     e2 = sd_ellipsoid(P, (0, 0.26 * H, 0), (0.62 * R, 0.30 * H, 0.62 * R))
     d = smin(e1, e2, 4.5 * MM)
     d = smax(d, -sd_sphere(P, (0, H * 1.10, 0), R * 0.45), 1.5 * MM)      # the well the calyx sits in
-    f1, _, _ = worley(P / (2.25 * MM), 5)                                  # every seed sits in its own dimple (same cells as the paint)
-    return d + 0.45 * MM * fbm(P / (7 * MM), 2, seed) + 0.42 * MM * smoothstep(0.46, 0.16, f1) - 0.22 * MM * smoothstep(0.2, 0.08, f1)
+    f1, _, _ = worley(P / (2.0 * MM), 5)                                  # every seed sits in its own dimple (same cells as the paint)
+    return d + 0.45 * MM * fbm(P / (7 * MM), 2, seed) + 0.40 * MM * smoothstep(0.52, 0.24, f1) - 0.26 * MM * smoothstep(0.28, 0.14, f1)
 
 
 def strawberry(i, kind=None):
@@ -87,14 +87,16 @@ def strawberry(i, kind=None):
         ang = np.arctan2(z, x)
         fib = vnoise(np.stack([np.cos(ang) * 4.5, np.sin(ang) * 4.5, y / (4.5 * MM)], 1), 3)
         # flesh: pale core, pink, then the deep red outer layer; white fibres run out from the core
-        flesh = mix(core, pink, smoothstep(0.02, 0.26, rn + 0.08 * fib))
-        flesh = mix(flesh, red, smoothstep(0.26, 0.66, rn + 0.08 * fib))
+        fine = vnoise(np.stack([np.cos(ang) * 9, np.sin(ang) * 9, y / (1.9 * MM) - 0.9 * rn], 1), 8)
+        wob = 0.16 * fib + 0.10 * fine + 0.10 * vnoise(V / (3.5 * MM), 12)
+        flesh = mix(core, pink, smoothstep(0.0, 0.42, rn + wob))
+        flesh = mix(flesh, red, smoothstep(0.36, 0.80, rn + wob))
         flesh = mix(flesh, red_deep, smoothstep(2.2 * MM, 0.5 * MM, d) * 0.7)
-        flesh = mix(flesh, core, np.clip(fib * 0.35, 0, 1) * smoothstep(0.78, 0.3, rn) * 0.7)
+        flesh = mix(flesh, core, np.clip(fine * 1.1 - 0.05, 0, 1) * smoothstep(0.92, 0.45, rn) * smoothstep(0.05, 0.25, rn) * 0.6)
         # skin: glossy red with the yellow seeds (achenes) each in a small dimple
-        f1, f2, cid = worley(V / (2.25 * MM), 5)
-        seed = smoothstep(0.2, 0.12, f1)
-        ring = smoothstep(0.42, 0.18, f1)
+        f1, f2, cid = worley(V / (2.0 * MM), 5)
+        seed = smoothstep(0.29, 0.21, f1)
+        ring = smoothstep(0.5, 0.27, f1)
         sk = mix(red, red_deep, 0.35 + 0.35 * fbm(V / (5 * MM), 2, 9))
         sk = mix(sk, dark, ring * 0.55)
         sk = mix(sk, seedc, seed)
