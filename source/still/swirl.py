@@ -28,6 +28,7 @@ NECK = 34.0          # length of rope thinned by the pull-away
 SNAP = 6             # rope nodes (2.1 mm each) that leave with the spout
 LOBES = 8            # the shop's star tip
 YCUT = 46.0          # froyo below this is out of sight inside the cup
+FOOT = 24.0          # the bowl is 60 mm tall
 YSET = 62.0          # and below this the paper holds it: it does not settle further
 
 
@@ -99,6 +100,10 @@ def served_rope(step=0.2):
     ph = np.pi + 2 * np.pi * (u - FOLDS) - 0.15                  # the last fold ends at the back left, where the plume starts
     hx = np.stack([rho * np.cos(ph), y, rho * np.sin(ph)], 1)
     r = 11.2 + 0.5 * w + wob(0.35)
+    # the coil under those, down in the bowl, that carries the swirl
+    ub = np.linspace(-2.0, u[0], 90)[:-1]; b = (u[0] - ub)[:, None]
+    phb = np.pi + 2 * np.pi * (ub - FOLDS) - 0.15; rb = rho[0] + 5.0 * np.clip(b[:, 0], 0, 1) ** 1.5; yb = y[0] + 13.0 * (ub - u[0])
+    hx = np.r_[np.stack([rb * np.cos(phb), yb, rb * np.sin(phb)], 1), hx]; r = np.r_[np.full(len(ub), r[0]), r]; u = np.r_[ub, u]
     p = np.r_[hx[:-6], PLUME[:, :3]]; r = np.r_[r[:-6], PLUME[:, 3]]
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     s0 = s[len(hx) - 7]
@@ -232,7 +237,7 @@ def extrude(rope, h, FX, FY, depth, blend):
     P, T, N, B, R, S, d = rope
     keep = P[:, 1] > YCUT - 12
     lo, hi = P[keep].min(0) - 13, P[keep].max(0) + 13
-    lo[[0, 2]] = np.minimum(lo[[0, 2]], -51); hi[[0, 2]] = np.maximum(hi[[0, 2]], 51)      # the whole cup
+    lo[[0, 2]] = np.minimum(lo[[0, 2]], -58); hi[[0, 2]] = np.maximum(hi[[0, 2]], 58)      # the whole cup
     lo[1] = YCUT
     dims = np.ceil((hi - lo) / h).astype(int)
     D = np.full(tuple(dims), 5.0, np.float32)
@@ -253,8 +258,9 @@ def extrude(rope, h, FX, FY, depth, blend):
 
 
 def cup_inner(y):
-    slope = (48.0 - 37.0) / (84.0 - 3.1)
-    return 37.0 + (y - 1.5) * slope - 0.56
+    # the shop's bowl (site/cup-dims.js), in this file's heights: the rim is at 84, so its foot is at FOOT
+    slope = (57.0 - 48.5) / (60.0 - 3.1)
+    return 48.5 + (y - FOOT - 1.5) * slope - 0.61
 
 
 # ------------------------------------------------------------------ settling
@@ -431,14 +437,20 @@ def main():
     x = lo[0] + np.arange(D.shape[0]) * h; z = lo[2] + np.arange(D.shape[2]) * h
     rr = np.hypot(x[:, None], z[None])
     core = rope[-1].get("core")
+    q = np.random.default_rng(5); level = 71.5 + 2.2 * (lambda g: g / g.std())(gaussian_filter(q.normal(size=rr.shape), 7.5 / h)) * .8
+    th = np.arctan2(z[None], x[:, None]); level += 2.4 * np.sin(2.2 * th + rr * .16) * np.clip((rr - 25) / 20, 0, 1)      # it was laid down in coils too
     for j in range(1, D.shape[1]):
         y = lo[1] + j * h
         if core is not None:
-            c = core[int(y * 2)] if y > 80 else 60.0
+            c = core[int(y * 2)]
             if c > 0.5 and y < rope[-1]["core_top"]:
                 e = rr - c
                 k = np.clip(1 - np.abs(D[:, j] - e) / 2.0, 0, None)
                 D[:, j] = np.minimum(D[:, j], e) - k * k * 0.5
+        if core is not None and y < 82:                  # under and around the folds the bowl is filled, to an uneven level a finger below the rim
+            e = (y - level) * .8
+            k = np.clip(1 - np.abs(D[:, j] - e) / 3.0, 0, None)
+            D[:, j] = np.minimum(D[:, j], e) - k * k * 0.75
         if y < 83.5:
             D[:, j] = np.maximum(D[:, j], rr - cup_inner(y) + 0.25)
     D[:, 0, :] = 1; D[0] = 1; D[-1] = 1; D[:, :, 0] = 1; D[:, :, -1] = 1; D[:, -1] = 1      # closed
@@ -452,13 +464,19 @@ def main():
     del lab
     print(f"solid {D.shape} in {time.time() - t:.0f}s, volume {(D < 0).sum() * h ** 3 / 1000:.0f} ml", flush=True)
     V, F, _, _ = marching_cubes(D, 0.0, spacing=(h, h, h))
+    # which side of the star each point came out of: the two flavours of a twist (0..1), carried along the rope
+    P, _, Nn, B, R, S, _ = rope
+    from scipy.spatial import cKDTree
+    W = V + lo; k = np.arange(0, len(P), 4); dd, ii = cKDTree(P[k]).query(W, k=24); w = dd / R[k][ii]; j = k[ii[np.arange(len(W)), np.argmin(w, 1)]]
+    side = ((W - P[j]) * Nn[j]).sum(1) / R[j]
     if not a.no_settle:
         U = settle(D, lo, h, a.time, a.tau)
         c = V.T / 1.0
         V = V + np.stack([map_coordinates(u, c, order=1, mode="nearest") for u in U], 1)
     V = V + lo
-    np.savez(a.out, v=V.astype(np.float32), f=F.astype(np.int32))
-    print(f"{len(V):,} verts, top {V[:, 1].max() - 84:.1f} mm over the rim")
+    V[:, 1] -= FOOT                                      # out: millimetres above the bowl's foot
+    np.savez(a.out, v=V.astype(np.float32), f=F.astype(np.int32), side=side.astype(np.float32))
+    print(f"{len(V):,} verts, top {V[:, 1].max() + FOOT - 84:.1f} mm over the rim")
 
 
 if __name__ == "__main__":

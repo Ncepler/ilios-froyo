@@ -26,6 +26,9 @@ export const FLAVORS = [
   { name: 'Organic Original Tart', machine: 'tart', handle: 2, a: C_TART, b: C_TART, twist: 0, speckA: 0, speckB: 0, chip: 5 },
 ];
 
+// which photographed froyo (assets/cup) a flavour wears at the bar
+export const photoOf = f => (f.a === f.b ? { [C_COFFEE]: 'coffee', [C_VANILLA]: 'vanilla', [C_RASP]: 'raspberry', [C_TART]: 'tart' }[f.a] : f.machine + 'twist');
+
 export const U = {
   uColA: { value: new THREE.Color(FLAVORS[1].a) }, uColB: { value: new THREE.Color(FLAVORS[1].b) },
   uTwist: { value: 1 }, uSpeckA: { value: 0 }, uSpeckB: { value: 0.8 },

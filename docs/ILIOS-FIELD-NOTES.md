@@ -46,12 +46,11 @@ the machine wall):
 
 ## 3. The cups
 
-- White paper food containers with a rolled rim, gently tapered, a **printed cream square on the side with the
-  gold/rose sun face and ILIOS FROYO** under it.
-- **Two sizes plus sample cups.** The regular cup is nearly as tall as it is wide, not a squat bowl: from hands,
-  spouts and drip-tray drains in several videos, about **9.6 cm across the rim, 7.4 cm across the base,
-  8.4 cm tall** (a 16 oz food cup; height/rim about 0.87). The large one is taller than it is wide
-  (about 11.5 cm rim, 12 cm tall, ~32 oz). Sample cups are 2 oz souffle cups.
+- White paper bowls, wide and low, with a rolled rim and a gentle taper. The gold sun face, with ILIOS FROYO small under it, is
+  printed **straight onto the white paper**; there is no coloured square behind it.
+- From photos of servings: about **11.6 cm across the rim, 6 cm deep** (estimated from proportions and hands, not
+  measured with a ruler). An earlier note here called it a tall 16 oz cup with a cream square; the photos show otherwise.
+- A larger size and 2 oz sample cups also exist.
 - Spoons: white plastic. Napkins: white.
 - The site models the regular cup.
 
@@ -149,7 +148,7 @@ Music: loud European summer playlist, "like a club".
 
 - **Hero (the pour):** machine 3 (Sweet Harbor Coffee / twist / Organic Vanilla Bean), the cup held up to the
   spout, a soft ribbon that falls a short way and folds into coils.
-- **Cup:** the regular 16 oz size above.
+- **Cup:** the regular bowl above.
 - **Top it off:** you scroll down the bar from the machine end. The cup sits on the counter in front of the
   bar and the line slides past it to the left as you scroll (so you move right, down the line). Every bowl is
   clickable where it sits; a spoon (or tongs, scoop, disher, ladle, as in the shop) lifts a portion from that

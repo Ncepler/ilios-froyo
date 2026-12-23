@@ -44,7 +44,7 @@ const end = frames[frames.length - 1].t;
 let forced = 0;
 for (let i = 0; i < n; i++) if (frozenT[i] >= rec.releaseT + 1.4 - 1e-6) forced++;
 
-// volume poured, against the 16 oz (473 ml) cup
+// volume poured
 let vol = 0;
 for (let i = 0; i < n; i++) vol += Math.PI * rad[i] * rad[i] * P.DS;
 

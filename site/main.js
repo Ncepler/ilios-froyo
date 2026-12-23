@@ -18,7 +18,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildCup, cupMaterials, CUP } from './cup.js';
 import { simulatePour } from './pour-sim.js';
 import { FroyoRope } from './pour.js';
-import { FLAVORS, makeFroyoMaterial, setFlavorUniforms } from './froyo.js';
+import { FLAVORS, photoOf, makeFroyoMaterial, setFlavorUniforms } from './froyo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -135,6 +135,7 @@ function setFlavor(i, fromUser) {
   setSign(f.machine);
   const bf = document.getElementById('barflavor');
   if (bf) bf.textContent = f.name;
+  if (window.__bar) window.__bar.setFlavor(photoOf(f));
   wake();
 }
 chips.forEach(c => c.addEventListener('click', () => setFlavor(+c.dataset.flavor, true)));
@@ -206,7 +207,7 @@ Promise.all([
     if (o.material.map) o.material.map.anisotropy = 8;
   });
   path = pj;
-  // the real cup's size (cup.js), in the model's paper and foil
+  // the real cup's size (cup.js), in the model's paper
   cupMats = cupMaterials(gc.scene);
   cup = buildCup(cupMats);
   machine.traverse(o => {
@@ -222,7 +223,7 @@ Promise.all([
   if (signMesh && signMesh.material.map) { signMesh.material = signMesh.material.clone(); signBase = signMesh.material.map; }
   document.fonts && document.fonts.ready.then(() => { for (const k in signTex) delete signTex[k]; setSign(FLAVORS[fl].machine); });
   balls = path.handles.map(n => machine.getObjectByName(n + 'Ball'));
-  [cupMats.print, cupMats.inside, cupMats.foil].forEach(m => { if (m.map) m.map.anisotropy = 8; });
+  [cupMats.print, cupMats.inside].forEach(m => { if (m.map) m.map.anisotropy = 8; });
   // the machine model's cup stack is the old squat cup: swap in a stack of the real ones
   machine.traverse(o => { if (/^Stack(Cup|CupSeam|Emblem)\d/.test(o.name)) o.visible = false; });
   const stack = new THREE.Group();
@@ -230,10 +231,10 @@ Promise.all([
     const c = buildCup(cupMats);
     c.position.set(0, i * 0.0105, 0);
     c.rotation.y = 0.35 + i * 0.07;
-    c.traverse(o => { if (o.isMesh) o.castShadow = i === 5 || o.name === 'Cup'; });
+    c.traverse(o => { if (o.isMesh) o.castShadow = o.name === 'Cup'; if (o.name === 'Emblem') o.visible = i === 0; });
     stack.add(c);
   }
-  stack.position.set(-0.262, path.cupBasesMachine[0][1], 0.214);
+  stack.position.set(-0.262, path.cupBasesMachine[0][1], 0.232);
   machine.add(stack);
 
   nozzles = path.nozzlesMachine.map(a => new THREE.Vector3().fromArray(a));
@@ -655,7 +656,7 @@ function setupToppings() {
         import('./bar.js'),
       ]);
       const tg = tm ? null : await load('assets/models/toppings.glb');     // the older, simpler pieces, only if the modelled ones did not load
-      bar = await mod.initBar({ canvas: el, froyoRec: rec, froyoMaterial: froyoMat, cupMats, toppingsScene: tg && tg.scene, modelledScene: tm && tm.scene, bowls, roomScene: room, dpr, reduced: RM.matches, ui });
+      bar = await mod.initBar({ canvas: el, froyoRec: rec, froyoMaterial: froyoMat, cupMats, toppingsScene: tg && tg.scene, modelledScene: tm && tm.scene, bowls, flavor: photoOf(FLAVORS[fl]), roomScene: room, dpr, reduced: RM.matches, ui });
       root.classList.add('bar-on');
       // keyboard: every topping is a button too
       keys.innerHTML = mod.BAR.map(d => `<li><button type="button" data-key="${d.key}">Add ${d.label}</button></li>`).join('');
@@ -670,6 +671,7 @@ function setupToppings() {
       // the stations in the strip are buttons too
       line.forEach(li => li.addEventListener('click', () => bar.goTo(li.dataset.zone)));
       window.__bar = bar;
+      bar.setFlavor(photoOf(FLAVORS[fl]));
     } catch (e) {
       console.warn('Topping bar unavailable', e);
       barFallback();

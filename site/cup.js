@@ -1,9 +1,7 @@
 // The Ilios cup, built in code at the size of the real one.
 //
-// The shop pours into white paper food cups: gently tapered, a rolled rim, nearly as tall as they are wide, with a
-// printed cream square on the side carrying the gold sun face and ILIOS FROYO. Measured against hands, spouts and
-// the drip-tray drains in the shop's videos: 9.6 cm across the rim, 7.4 cm across the base, 8.4 cm tall (a 16 oz
-// food cup). The paper, PE lining and gold-foil materials are reused from the cup model (ilios-froyo-cup.glb).
+// White paper bowls, wide and low, with a rolled rim and a gentle taper: 11.6 cm across the rim and 6 cm deep, measured off photos of
+// the shop's own servings, with the gold sun and ILIOS FROYO printed straight onto the paper.
 //
 // Cup-local frame: metres, Y up, origin at the centre of the cup's foot, the printed side facing +Z.
 
@@ -124,30 +122,20 @@ function wallPatch(D, yc, lift, flipV = false, nu = 48, nv = 48) {
   return g;
 }
 
-// the printed cream square behind the foil sun (soft-cornered, a hair of ink texture)
-function labelTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const x = c.getContext('2d');
-  x.clearRect(0, 0, 256, 256);
-  const r = 10, m = 6;
-  x.fillStyle = '#efe5cf';
-  x.beginPath();
-  x.moveTo(m + r, m); x.arcTo(256 - m, m, 256 - m, 256 - m, r); x.arcTo(256 - m, 256 - m, m, 256 - m, r);
-  x.arcTo(m, 256 - m, m, m, r); x.arcTo(m, m, 256 - m, m, r); x.closePath(); x.fill();
-  const d = x.getImageData(0, 0, 256, 256);
-  for (let i = 0; i < d.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 7;
-    d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
-  }
-  x.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+// the gold sun and the lettering, one print (source/cup/emblem.py)
+let _ink = null;
+function goldInk() {
+  if (_ink) return _ink;
+  const L = new THREE.TextureLoader(), map = L.load('assets/cup/sun.webp'), bump = L.load('assets/cup/sun-h.webp');
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = bump.anisotropy = 8;
+  _ink = new THREE.MeshStandardMaterial({
+    map, bumpMap: bump, bumpScale: 0.6, transparent: true, metalness: 0.5, roughness: 0.4,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  return _ink;
 }
 
-// pull the paper and foil materials out of the loaded cup model
+// pull the paper materials out of the loaded cup model
 export function cupMaterials(gltfScene) {
   const mats = {};
   gltfScene.traverse(o => {
@@ -156,11 +144,10 @@ export function cupMaterials(gltfScene) {
   });
   const print = mats['Ilios Paper (print side)'] || new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.7 });
   const inside = mats['Ilios Paper (PE-coated inside)'] || new THREE.MeshStandardMaterial({ color: '#f6f3ee', roughness: 0.38 });
-  const foil = mats['Ilios Gold Foil'] || new THREE.MeshStandardMaterial({ color: '#b48a44', metalness: 1, roughness: 0.3 });
-  return { print, inside, foil };
+  return { print, inside };
 }
 
-// build the cup: returns a Group with Cup, CupLabel and Emblem meshes
+// build the cup: returns a Group with Cup and Emblem meshes
 export function buildCup(mats) {
   const { pts, nInside } = profile();
   const grp = new THREE.Group();
@@ -168,24 +155,7 @@ export function buildCup(mats) {
   const body = new THREE.Mesh(revolve(pts, 160, nInside), [mats.print, mats.inside]);
   body.name = 'Cup';
   grp.add(body);
-  // printed label square, then the foil emblem over it
-  const D = 0.050, yc = 0.0455;
-  const labelMat = new THREE.MeshStandardMaterial({
-    map: labelTexture(), transparent: true, roughness: 0.62, metalness: 0,
-    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, depthWrite: false,
-  });
-  const label = new THREE.Mesh(wallPatch(D * 0.98, yc, 0.00004), labelMat);
-  label.name = 'CupLabel';
-  label.renderOrder = 1;
-  grp.add(label);
-  const foil = mats.foil.clone();
-  foil.transparent = true;
-  foil.depthWrite = false;
-  foil.polygonOffset = true;
-  foil.polygonOffsetFactor = -2;
-  foil.polygonOffsetUnits = -2;
-  // glTF textures are not flipped: v runs top-down
-  const emblem = new THREE.Mesh(wallPatch(D * 0.9, yc + 0.0006, 0.00008, true), foil);
+  const emblem = new THREE.Mesh(wallPatch(0.0480, 0.0288, 0.00008), goldInk());
   emblem.name = 'Emblem';
   emblem.renderOrder = 2;
   grp.add(emblem);

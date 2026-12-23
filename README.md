@@ -19,6 +19,7 @@ site/                       the website: plain HTML + ES modules, no build step 
   froyo.js / shade.js       the six flavours and the soft-serve material (wrapped light, pores, twist, bean specks)
   cup.js / cup-dims.js      the real-size Ilios cup, built in code
   bar.js                    "Top it off": the topping bar, live (scene, utensils, physics, sauces, swipe mode)
+  cup-photo.js              the visitor's cup at the bar: the settled swirl and bowl, wearing path-traced pictures
   bowl-relief.js            the filled bowls: path-traced pictures projected onto relief built from their depth maps
   bar-heap.js               the bowl shapes, and plain live heaps (only used if the pictures are missing)
   bar-pieces.js             topping materials, loader for the modelled pieces, procedural fallbacks
@@ -101,7 +102,7 @@ breaks and curls into the tip. Scrolling back runs it backwards exactly.
   solid, over it, it flows. Out of the spout that makes it a rope that keeps its thickness (it doesn't neck or
   drip like a liquid), bends under its own weight over a few centimetres, and stops dead where it lands.
 - The rope is a chain of nodes (position-based dynamics) fed out of the nozzle at the extrusion speed (0.17 m/s,
-  a 16 oz cup in about 8 s, as in the shop's videos): inextensible links, bending stiffness, gravity and air drag,
+  a cup in about 8 s, as in the shop's videos): inextensible links, bending stiffness, gravity and air drag,
   and sticky contact against the paper and the froyo already laid (cold soft serve is tacky). A node that lands
   and stops freezes for good.
 - Laid coils are flattened ellipses (16% wider, 16% lower, area kept) and contact is measured in that shape, so new
@@ -123,13 +124,25 @@ ridges, and vanilla bean specks.
 
 **Checks:** `node source/validate_pour.mjs physics_report.json` runs the same code and fails if the rope stretches
 over 5%, any coil ends up outside the paper or under the floor, the spout's cap enters the cup, the pour doesn't
-come to rest by itself, the swirl height is off, or scrubbing isn't exact. Current result: 652 nodes, 1.37 m of
-rope, link stretch p99 3.4%, nothing outside the paper, cap never in the cup, peak 7.3 cm over the rim, pass.
+come to rest by itself, the swirl height is off, or scrubbing isn't exact. Current result: 779 nodes, 1.64 m of
+rope, link stretch p99 3.3%, nothing outside the paper, cap never in the cup, peak 6.1 cm over the rim, pass.
 
-**The cup** (`site/cup.js`): the shop's white paper food cup at its real size, measured against hands, spouts and the
-drip-tray drains in the shop's videos: 9.6 cm across the rim, 7.4 cm across the base, 8.4 cm tall (16 oz), with the
-rolled rim and the printed cream square carrying the gold sun and ILIOS FROYO. The paper and gold-foil materials
-come from `ilios-froyo-cup.glb`.
+**The cup** (`site/cup.js`): the shop's white paper bowl, measured off photos of its own servings: 11.6 cm across the rolled
+rim, 6 cm deep, a gentle taper, with the gold sun and ILIOS FROYO printed straight onto the paper (`source/cup/emblem.py`).
+
+## The cup at the bar: `source/cup/`
+
+The cup you carry along the topping bar wears path-traced pictures of itself. The swirl and the bowl are real meshes; each point
+looks itself up in a picture taken from the bar's own eye point (`site/cup-photo.js`), so the froyo keeps its translucency and
+soft shadows, still turns and hides things properly, and the picture stays stuck to it when a scoop presses it down. Toppings
+cast soft shadows into it through a height map. If any of it is missing, the bar falls back to the drawn cup and the poured rope.
+
+```
+python source/still/swirl.py served swirl.npz --tau 330 --time 0.09        # about 2 min
+python source/cup/shoot.py swirl.npz shots cup,coffee,coffeetwist,vanilla,raspberry,raspberrytwist,tart --w 1000 --spp 48
+python source/cup/pack.py swirl.npz shots site/assets/cup
+node source/dev/bar_add.mjs out.png none 1440 800 own raspberrytwist       # look at it with the page's camera
+```
 
 ## The still: `source/still/`
 

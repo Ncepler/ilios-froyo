@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CupPhoto } from './cup-photo.js';
 import { buildCup, CUP, RIM_IN, rIn } from './cup.js';
 import { FroyoRope } from './pour.js';
 import * as PC from './bar-pieces.js';
@@ -74,8 +75,8 @@ const SAUCE = {
   nutella: { color: '#3a1d10', rough: 0.22, coat: 0.8, r: 0.0024, opacity: 1 },
   biscoff: { color: '#a5621f', rough: 0.2, coat: 0.8, r: 0.0023, opacity: 1 },
   icing: { color: '#f6f0e2', rough: 0.3, coat: 0.5, r: 0.0026, opacity: 1 },
-  honey: { color: '#c47c08', rough: 0.05, coat: 1, r: 0.0014, opacity: 0.86, emissive: '#5a2f00' },
-  oil: { color: '#b9a531', rough: 0.03, coat: 1, r: 0.0012, opacity: 0.7, emissive: '#2a2600' },
+  honey: { color: '#d08a14', rough: 0.05, coat: 1, r: 0.00095, opacity: 0.72, emissive: '#3a1e00' },
+  oil: { color: '#b9a531', rough: 0.03, coat: 1, r: 0.0010, opacity: 0.7, emissive: '#2a2600' },
 };
 
 // layout (metres): counter top at y = 0, the line runs along +x, you stand at +z
@@ -84,7 +85,7 @@ const SELF = BAR.filter(b => b.zone !== 'warm');
 const WARM = BAR.filter(b => b.zone === 'warm');
 
 export async function initBar(o) {
-  const { canvas, froyoRec, froyoMaterial, cupMats, toppingsScene, modelledScene, roomScene, dpr, reduced, ui, heaps = {}, bowls = null } = o;
+  const { canvas, froyoRec, froyoMaterial, cupMats, toppingsScene, modelledScene, roomScene, dpr, reduced, ui, heaps = {}, bowls = null, flavor = 'vanilla' } = o;
 
   // ------------------------------------------------------------------ renderer and room
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -158,7 +159,9 @@ export async function initBar(o) {
   const pickables = [];
   // the filled bowls themselves: path-traced pictures on relief (bowl-relief.js); without them the bar builds simple ones
   const reliefs = new BowlReliefs(bowls, 'assets/bowls', { onReady: () => wake(), anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-  scene.userData.reliefs = (r, cam, stage) => reliefs.drawForAO(r, cam, stage);
+  scene.userData.reliefs = (r, cam, stage) => { if (photo) photo.drawForAO(r, cam, stage); reliefs.drawForAO(r, cam, stage); };
+  // your cup, the same way: the settled swirl in its paper bowl, wearing its own path-traced picture (cup-photo.js)
+  const photo = await CupPhoto.load('assets/cup', renderer, flavor);
   let built = 0;
   for (const it of items) {
     if (++built % 3 === 0) await idle();
@@ -184,19 +187,23 @@ export async function initBar(o) {
   }
 
   // ------------------------------------------------------------------ the cup, with the swirl you poured
-  const cup = buildCup(cupMats);
+  const cup = photo ? new THREE.Group() : buildCup(cupMats);
   cup.position.set(X0, 0, Z_CUP);
-  cup.rotation.y = -0.35;
+  cup.rotation.y = photo ? photo.turn : -0.35;
   scene.add(cup);
-  const froyo = new FroyoRope(froyoRec, froyoMaterial);
-  froyo.setTime(froyoRec.duration);
-  cup.add(froyo.mesh);
+  let froyo;
+  if (photo) { cup.add(photo.group, contactShadow(CUP.RB * 1.42, CUP.RB * 1.42)); froyo = { pos: photo.pos, nor: photo.nor, geometry: photo.geometryF, vertCount: photo.pos.length / 3, index: photo.index }; }
+  else {
+    froyo = new FroyoRope(froyoRec, froyoMaterial);
+    froyo.setTime(froyoRec.duration);
+    cup.add(froyo.mesh);
+  }
   const layer = new THREE.Group();          // everything you add, in the cup's frame
   cup.add(layer);
   const surf = new Surface(froyoRec);
   const froyoPos0 = froyo.pos.slice(), froyoNor0 = froyo.nor.slice();
   const nFroyoV = froyo.vertCount;
-  surf.fromMesh(froyo.pos, nFroyoV);
+  surf.fromMesh(froyo.pos, nFroyoV, froyo.index);
   surf.f = surf.base.slice();
   const squashes = [];                       // pistachio scoops pressing the soft tip down: [x, z, r, yTop]
   function applySquashes() {
@@ -205,7 +212,7 @@ export async function initBar(o) {
     for (const [x0, z0, R, y0] of squashes) {
       for (let v = 0; v < nFroyoV; v++) {
         const dx = P[v * 3] - x0, dz = P[v * 3 + 2] - z0, d = Math.hypot(dx, dz);
-        if (d > R) continue;
+        if (d > R || (photo && P[v * 3 + 1] > SHOULDER - 0.004)) continue;
         // the scoop's underside: a shallow bowl; soft serve above it is pressed down under it and bulges out a bit
         const yb = y0 - 0.010 * (d / R) ** 2, y = P[v * 3 + 1];
         if (y <= yb) continue;
@@ -221,20 +228,21 @@ export async function initBar(o) {
     g.attributes.position.clearUpdateRanges(); g.attributes.position.needsUpdate = true;
     g.attributes.normal.clearUpdateRanges();
     if (squashes.length) g.computeVertexNormals(); else g.attributes.normal.needsUpdate = true;
-    surf.fromMesh(froyo.pos, nFroyoV);
+    surf.fromMesh(froyo.pos, nFroyoV, froyo.index);
     surf.f = surf.base.slice();
   }
 
   // ------------------------------------------------------------------ state
   const added = [];                         // [{ item, objects: [] }] in the order added
   const queue = [];
+  const SHOULDER = CUP.H + 0.027;           // above this the swirl is its standing plume
   const flying = [];                        // pieces in the air (cup frame)
   const sauces = [];                        // drizzles being laid
   let active = [];                          // running utensil actions
   let version = 0, shownVersion = -1;
 
   // ------------------------------------------------------------------ scroll
-  let target = 0, shown = 0, dbgCam = null;
+  let target = 0, shown = 0, dbgCam = null, lit = -1;
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
   function place(p) {
     const x = lerp(X0, X1, p);
@@ -245,13 +253,14 @@ export async function initBar(o) {
     const reg = smooth(0.88, 1, p);
     const back = lerp(portrait ? 0.6 + (1 - a) * 0.3 : 0.54, portrait ? 1.7 : 1.15, reg);
     camPos.set(x + (portrait ? 0 : 0.025) + (portrait ? -0.08 : 0.02) * reg, lerp(portrait ? 0.46 : 0.37, portrait ? 0.42 : 0.36, reg), Z_CUP + back);
-    camTgt.set(x + (portrait ? -0.08 : 0.06) * reg, lerp(portrait ? 0.075 : 0.065, portrait ? 0.32 : 0.2, reg), lerp(Z_CUP - 0.3, -0.45, reg));
+    camTgt.set(x + (portrait ? -0.08 : 0.06) * reg, lerp(portrait ? 0.062 : 0.046, portrait ? 0.32 : 0.2, reg), lerp(Z_CUP - 0.3, -0.45, reg));
     if (dbgCam) { camPos.copy(dbgCam[0]); camTgt.copy(dbgCam[1]); }
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
     key.position.set(x - 0.6, 1.6, 1.2);
     key.target.position.set(x, 0, -0.1);
     reliefs.update(camera);
+    if (photo && surf.stamp !== lit) { lit = surf.stamp; photo.setLoad(surf); }
     // which part of the line you are at
     ui.onProgress && ui.onProgress(p, x < selfEnd - COL * 0.2 ? (x < items.find(i => i.def.zone === 'candy').x - 0.1 ? 'fruit' : 'candy') : x < X_REG - 0.45 ? 'warm' : 'pay');
   }
@@ -325,7 +334,7 @@ export async function initBar(o) {
             if (u > 0.12) { a.dropped = true; release(a); }
           } else {
             const v = rolls ? clamp((u - 0.22) / 0.78) : u;
-            const k = drizzlePath(def.sauce === 'icing' ? 'cinnamon' : def.key, v, Pz);
+            const k = layPath(def.sauce === 'icing' ? 'cinnamon' : def.key, v, Pz);
             cup.localToWorld(S.set(k.x, top - 0.012, k.z));
             tool.place(S, rest.q, 0, 1, tool.pourTip);
             if (!a.sauce) { a.sauce = startSauce(def, entry); a.released = true; }
@@ -392,6 +401,25 @@ export async function initBar(o) {
   }
 
   // let go of the serving: every piece becomes a falling body in the cup's frame
+  // where a sauce is laid. The photographed swirl has a plume standing in the middle that nothing can lie across, so spoons wind
+  // round its foot over the folds, and thin streams swing back and forth over the front of them
+  function layPath(kind, u, out) {
+    if (!photo) return drizzlePath(kind, u, out);
+    const thin = kind === 'honey' || kind === 'oil';
+    if (thin) { const w = Math.sin(u * Math.PI * 6.5 + (kind === 'oil' ? 1 : 0)); out.x = 0.031 * w * (1 - 0.3 * u); out.z = 0.012 + 0.026 * u + 0.003 * Math.cos(u * Math.PI * 13); }
+    else {
+      const turns = kind === 'cinnamon' ? 1.5 : 1.9, a = { raspberry: 0.4, nutella: 1.2, biscoff: 2.0, cinnamon: 2.6 }[kind] + u * Math.PI * 2 * turns;
+      const q = 0.0405 - 0.017 * u + 0.0028 * Math.sin(a * 2.3 + 1) + 0.0016 * Math.sin(a * 5.1); out.x = Math.cos(a) * q; out.z = Math.sin(a) * q;
+    }
+    // off the plume: straight out from its foot until the folds are underneath, eased so the line stays round
+    const dx = out.x + 0.006, dz = thin ? 0.03 : out.z + 0.006, g = Math.hypot(dx, dz) || 1, x0 = out.x, z0 = out.z;
+    for (let t = 0; t < 0.034; t += 0.0008) {
+      const x = x0 + dx / g * t, z = z0 + dz / g * t;
+      if (Math.max(surf.froyo(x, z), surf.froyo(x + 0.003, z), surf.froyo(x - 0.003, z), surf.froyo(x, z + 0.003), surf.froyo(x, z - 0.003)) < SHOULDER) { out.x = x; out.z = z; break; }
+    }
+    const e = Math.hypot(out.x, out.z), m = 0.0465; if (e > m) { out.x *= m / e; out.z *= m / e; }
+    return out;
+  }
   function release(a) {
     const portion = a.portion;
     if (!portion) return;
@@ -400,7 +428,7 @@ export async function initBar(o) {
     portion.obj.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(cup.matrixWorld).invert();
     const R = PC.rng(77 + added.length * 13);
-    const def = a.item.def, moved = new Set();
+    const def = a.item.def, moved = new Set(), taken = [];
     for (const b of portion.bodies) {
       if (b.kind === 'dollop') {
         _mt.multiplyMatrices(inv, b.mesh.matrixWorld).decompose(_p, _q, _s);
@@ -420,7 +448,19 @@ export async function initBar(o) {
       const fine = def.fine;
       const spread = def.kind === 'rolls' ? 0.014 : b.kind === 'dollop' ? 0.004 : fine ? 0.034 : def.n <= 6 ? 0.026 : 0.032;
       const ang = R() * Math.PI * 2, d = Math.sqrt(R()) * spread;
-      const tx = Math.cos(ang) * d, tz = Math.sin(ang) * d;
+      let tx = Math.cos(ang) * d, tz = Math.sin(ang) * d;
+      b.heavy = !!photo && !fine && b.kind !== 'dollop';
+      if (b.kind === 'dollop' && photo) { tx = 0.012 + tx * 0.5; tz = 0.0285 + tz * 0.5; }        // a scoop goes beside the plume, on the front shoulder
+      if (b.heavy) {
+        // fruit and cookies are laid around the swirl, not balanced on its curl: a free place below the plume, mostly on your side
+        const keep = def.n <= 6 ? 0.040 : 0.046; let best = 1e9;
+        for (let k = 0; k < 40; k++) {
+          const q = R() * Math.PI * 2, e = Math.sqrt(R()) * keep, qx = Math.cos(q) * e, qz = Math.sin(q) * e, f = surf.froyo(qx, qz);
+          const cost = Math.max(0, f - SHOULDER) * 200 + Math.max(0, surf.height(qx, qz) - f) * 60 + (qz < -0.012 ? 0.7 : 0) + taken.reduce((m, t) => m + Math.max(0, 1 - Math.hypot(t[0] - qx, t[1] - qz) / (b.r * 2)), 0) + R() * 0.5;
+          if (cost < best) { best = cost; tx = qx; tz = qz; }
+        }
+        taken.push([tx, tz]);
+      }
       const fall = Math.sqrt(2 * Math.max(0.01, b.p.y - surf.height(tx, tz)) / 9.81);
       b.vx = (tx - b.p.x) / fall; b.vz = (tz - b.p.z) / fall; b.vy = 0;
       b.spin = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(def.kind === 'rolls' ? 0 : 9);
@@ -457,7 +497,14 @@ export async function initBar(o) {
       const r = f.r;
       let h = surf.height(f.p.x, f.p.z);
       let landed = false;
-      if (f.p.y - r * (1 - f.sink) * 0.9 <= h) {
+      if (f.heavy && f.p.y - r * 0.6 <= h && surf.froyo(f.p.x, f.p.z) > SHOULDER && (f.slip = (f.slip || 0) + 1) < 60) {
+        // it met the standing plume: too steep and thin to hold it, so it glances off and goes on down
+        surf.normal(f.p.x, f.p.z, _n); let nx = _n.x, nz = _n.z, g = Math.hypot(nx, nz); if (g < 0.05) { nx = f.vx; nz = f.vz; g = Math.hypot(nx, nz) || 1; }
+        nx /= g; nz /= g;
+        for (let k = 0; k < 4 && f.p.y - r * 0.6 <= h; k++) { f.p.x += nx * 0.0009; f.p.z += nz * 0.0009; h = surf.height(f.p.x, f.p.z); }
+        const vn = f.vx * nx + f.vz * nz; if (vn < 0.16) { f.vx += (0.16 - vn) * nx; f.vz += (0.16 - vn) * nz; }
+        f.vy = Math.max(f.vy, -0.5);
+      } else if (f.p.y - r * (1 - f.sink) * 0.9 <= h) {
         landed = true;
         // soft serve is cold and tacky, so a piece stays about where it touched; on a steep flank it slides down to
         // the next ledge of the swirl first
@@ -467,7 +514,7 @@ export async function initBar(o) {
           const a0 = Math.random() * Math.PI * 2;
           search: for (const ring of [1.3, 2.1, 2.9, 3.8]) for (let j = 0; j < 9; j++) {
             const a = a0 + j / 9 * Math.PI * 2, qx = x + Math.cos(a) * r * ring, qz = z + Math.sin(a) * r * ring;
-            if (Math.hypot(qx, qz) > RIM_IN * 0.86) continue;
+            if (Math.hypot(qx, qz) > RIM_IN * 0.86 || (f.heavy && surf.froyo(qx, qz) > SHOULDER)) continue;
             if (surf.height(qx, qz) - surf.froyo(qx, qz) < r * 0.45) { x = qx; z = qz; break search; }
           }
         }
@@ -488,7 +535,7 @@ export async function initBar(o) {
         surf.normal(x, z, _n);
         if (f.kind === 'dollop') {
           // the scoop is heavy and the froyo is soft: the tip under it is pressed down to about 1.6 cm below its top
-          squashes.push([0.35 * x, 0.35 * z, 0.03, h - 0.02]);
+          squashes.push(photo ? [x, z, 0.027, h - 0.007] : [0.35 * x, 0.35 * z, 0.03, h - 0.02]);
           f.entry.squash = squashes[squashes.length - 1];
           applySquashes();
           rebuildSurface();
@@ -519,7 +566,7 @@ export async function initBar(o) {
   }
 
   // ------------------------------------------------------------------ sauces: laid along the tool's path
-  const sauceMats = {};
+  const sauceMats = {}, _lp = new THREE.Vector3();
   function sauceMat(k) {
     if (sauceMats[k]) return sauceMats[k];
     const s = SAUCE[k];
@@ -540,6 +587,12 @@ export async function initBar(o) {
       feed(tipWorld, u) {
         // stream from the tip straight down onto whatever is under it, laid where it lands
         cup.worldToLocal(_p.copy(tipWorld));
+        if (photo && this.u0 !== undefined) {
+          // the hand moves on between two frames: fill in the bend it took, not a straight cut
+          const n = Math.min(24, Math.ceil((u - this.u0) * 420)), kind = def.sauce === 'icing' ? 'cinnamon' : def.key;
+          for (let i = 1; i < n; i++) { const w = this.u0 + (u - this.u0) * i / n; if (w <= 0.04 || w >= 0.97) continue; layPath(kind, w, _lp); line.push(_lp.x, surf.height(_lp.x, _lp.z), _lp.z); }
+        }
+        this.u0 = u;
         const h = surf.height(_p.x, _p.z);
         if (Number.isFinite(h) && u > 0.04 && u < 0.97) line.push(_p.x, h, _p.z);
         line.streamFrom(_p, h, u > 0.02 && u < 0.97);
@@ -582,19 +635,23 @@ export async function initBar(o) {
 
   // the pistachio kataifi: a heavy dollop from the disher that slumps and drapes over the swirl
   function makeDollop() {
-    const geo = PC.weld(new THREE.IcosahedronGeometry(0.0165, 5));
+    const geo = PC.weld(new THREE.IcosahedronGeometry(0.0165, 26));
     const base = geo.attributes.position.array.slice();
     const nv = base.length / 3;
     const col = new Float32Array(nv * 4);
-    const green = new THREE.Color('#8f9248'), dark = new THREE.Color('#6e6a33'), gold = new THREE.Color('#c99a4e');
-    const tmp = new THREE.Color();
+    const green = new THREE.Color('#8d9150'), dark = new THREE.Color('#5f6330'), gold = new THREE.Color('#b98a45');
+    const tmp = new THREE.Color(), NUT = new THREE.Color('#b3b56a');
     for (let i = 0; i < nv; i++) {
       const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
       // pistachio cream with shredded kataifi folded through: stringy streaks of toasted pastry
-      const strand = Math.abs(PC.noise3(x * 900, y * 180, z * 900));
-      const n = PC.fbm(x * 600, y * 600, z * 600);
-      tmp.copy(green).lerp(dark, 0.5 + 0.6 * n);
-      if (strand < 0.09) tmp.lerp(gold, 0.75);
+      const q = PC.fbm(x * 300 + 7, y * 300, z * 300), strand = Math.abs(PC.noise3(x * 1100 + q * 3, y * 420, z * 1100 - q * 3)), strand2 = Math.abs(PC.noise3(x * 520 + 9, y * 1300, z * 800 + q * 4));
+      const n = PC.fbm(x * 900, y * 900, z * 900), nut = PC.noise3(x * 1500 + 31, y * 1500, z * 1500);
+      tmp.copy(green).lerp(dark, clamp(0.35 + 0.8 * n)).multiplyScalar(0.92 + 0.2 * q);
+      // ground nut and shredded pastry break the surface: it is lumpy paste, never a smooth ball
+      let up = 0.00055 * n + 0.0009 * q;
+      if (strand < 0.10 || strand2 < 0.07) { const w = 1 - Math.min(strand / 0.10, strand2 / 0.07); tmp.lerp(gold, 0.75 * w); up += 0.0005 * w; }
+      if (nut > 0.45) { tmp.lerp(NUT, 0.6); up += 0.0004; }
+      const k = 1 + up / 0.0165; base[i * 3] = x * k; base[i * 3 + 1] = y * k; base[i * 3 + 2] = z * k;
       col[i * 4] = tmp.r; col[i * 4 + 1] = tmp.g; col[i * 4 + 2] = tmp.b; col[i * 4 + 3] = 0.55;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
@@ -627,6 +684,7 @@ export async function initBar(o) {
         mesh.quaternion.identity();
         this.under = new Float32Array(nv);
         for (let i = 0; i < nv; i++) this.under[i] = S.height(x + base[i * 3] * 1.32, z + base[i * 3 + 2] * 1.32) - h;
+        if (photo) for (let i = 0; i < nv; i++) this.under[i] = Math.min(this.under[i], 0.005);        // it leans against the plume, it does not climb it
       },
       step(dt) {
         if (this.t < 0 || this.t >= 1) return false;
@@ -863,7 +921,8 @@ export async function initBar(o) {
     },
     add(key) { add(items.find(i => i.def.key === key)); },
     undo, clear,
-    get items() { return items; }, reliefs,
+    get items() { return items; }, reliefs, photo,
+    setFlavor(k) { if (photo) photo.setFlavor(k).then(wake, () => {}); },
     scene, camera, post, renderer, render: () => post.render(),
     jump(p) { target = shown = clamp(p); place(shown); post.render(); },
     get progress() { return shown; },
@@ -921,8 +980,20 @@ class Surface {
   setBase(h) { this.base = h; this.f = h.slice(); }
   froyo(x, z) { const h = this.h; this.h = this.f; const v = this.height(x, z); this.h = h; return v; }
   // the froyo's own surface, from its mesh (every ridge), as the base everything lands on
-  fromMesh(pos, count) {
+  fromMesh(pos, count, index) {
     const { N, S, O } = this, h = new Float32Array(N * N).fill(-1);
+    // big triangles skip cells: fill in every cell centre under them
+    for (let t = 0; index && t < index.length; t += 3) {
+      const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3;
+      const ax = (pos[a] - O) / S - 0.5, az = (pos[a + 2] - O) / S - 0.5, bx = (pos[b] - O) / S - 0.5, bz = (pos[b + 2] - O) / S - 0.5, cx = (pos[c] - O) / S - 0.5, cz = (pos[c + 2] - O) / S - 0.5;
+      const D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(D) < 1e-6) continue;
+      const i0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx))), i1 = Math.min(N - 1, Math.floor(Math.max(ax, bx, cx))), k0 = Math.max(0, Math.ceil(Math.min(az, bz, cz))), k1 = Math.min(N - 1, Math.floor(Math.max(az, bz, cz)));
+      for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+        const u = ((bz - cz) * (i - cx) + (cx - bx) * (k - cz)) / D, v = ((cz - az) * (i - cx) + (ax - cx) * (k - cz)) / D;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const y = u * pos[a + 1] + v * pos[b + 1] + (1 - u - v) * pos[c + 1]; if (y > h[k * N + i]) h[k * N + i] = y;
+      }
+    }
     for (let v = 0; v < count; v++) {
       const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
       const i = Math.floor((x - O) / S), k = Math.floor((z - O) / S);
@@ -957,6 +1028,7 @@ class Surface {
     this.reset();
   }
   reset() {
+    this.stamp = (this.stamp || 0) + 1;      // changes whenever anything lands on the froyo or comes off
     const { FX, FY } = this.rec.params, F = this.rec.final, R = this.rec.rad, h = this.h;
     if (this.base) h.set(this.base);
     else {
@@ -971,6 +1043,7 @@ class Surface {
   }
   // a dome of radius r around (x, z) whose top is at y (+ hgt for an ellipse cap)
   splat(x, z, r, y, hgt = 0) {
+    this.stamp = (this.stamp || 0) + 1;
     const { N, S, O, h } = this;
     const n0 = Math.ceil(r / S) + 1, ci = Math.floor((x - O) / S), ck = Math.floor((z - O) / S);
     for (let k = ck - n0; k <= ck + n0; k++) for (let i = ci - n0; i <= ci + n0; i++) {
@@ -1003,6 +1076,7 @@ class Surface {
 class SauceLine {
   constructor(r, mat, surf, cup) {
     this.r = r; this.surf = surf; this.cup = cup;
+    this.limp = r < 0.0015 ? 2.6 : 0.9;       // how steeply it drapes: a thin stream of honey runs down what it falls on
     this.pts = [];
     this.SEG = 10; this.MAX = 900;
     const nv = this.MAX * this.SEG;
@@ -1039,7 +1113,7 @@ class SauceLine {
     // a thread of sauce has some body: off the edge of a coil it bridges and drapes down gradually, it never drops
     // straight down
     let y = h + this.r * 0.45;
-    if (last) y = Math.max(y, last.y - 0.7 * Math.hypot(x - last.x, z - last.z));
+    if (last) y = Math.max(y, last.y - this.limp * Math.hypot(x - last.x, z - last.z));
     const p = { x, z, y, floor: h + this.r * 0.45 };    // floor: the surface under it when it was laid
     this.pts.push(p);
     // what is laid becomes part of the surface, but only a few millimetres behind the stream so the thread does not

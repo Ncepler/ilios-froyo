@@ -24,7 +24,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 export const POUR = {
   R0: 0.0086,     // rope radius out of the star tip (20 mm star, the rope is a hair thinner)
   DS: 0.0021,     // node spacing along the rope
-  VE: 0.17,       // extrusion speed, m/s (a 16 oz cup in about 8 s, as in the shop's videos)
+  VE: 0.17,       // extrusion speed, m/s (a cup in about 8 s, as in the shop's videos)
   FX: 1.16,       // a laid coil is 16% wider ...
   FY: 0.84,       // ... and 16% lower than the round rope (area kept within 3%)
   FUSE: 0.93,     // coils press 7% into each other
@@ -320,6 +320,7 @@ export function simulatePour(opt = {}) {
       if ((cont[i] && (sp < 0.03 || contT[i] > 0.05)) || (still[i] > 0.15 && t - emitT[i] > 0.4) || t > settleUntil || (released && t - releaseT > tailHold(n - 1 - i))) {
         if (!framed) { packP(); ropeFrames(n, PP, ff, tmpN); framed = true; }
         frN[i * 3] = tmpN[i * 3]; frN[i * 3 + 1] = tmpN[i * 3 + 1]; frN[i * 3 + 2] = tmpN[i * 3 + 2];
+        y[i] = Math.max(y[i], CUP.ZB + FY * rad[i] * 0.98);      // it sets lying on the paper, not in it
         fz[i] = 1; frozenT[i] = t; vx[i] = vy[i] = vz[i] = 0;
         addFrozen(i); splat(i);
       }

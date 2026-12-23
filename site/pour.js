@@ -425,14 +425,16 @@ export class FroyoRope {
   }
 
   _checkWinding(n) {
-    // compare one face's geometric normal against its vertex normal; flip the index order if they disagree
-    const i = Math.min((n - 1) * SUB - 1, 4), k = 3;
-    const a = i * RING + k, b = i * RING + (k + 1) % RING, c = a + RING;
-    const p = this.pos, A = new THREE.Vector3(p[a * 3], p[a * 3 + 1], p[a * 3 + 2]);
-    const B = new THREE.Vector3(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]), C = new THREE.Vector3(p[c * 3], p[c * 3 + 1], p[c * 3 + 2]);
-    const fn = B.sub(A).cross(C.sub(A));
-    const vn = _v.set(this.nor[a * 3], this.nor[a * 3 + 1], this.nor[a * 3 + 2]);
-    if (fn.dot(vn) < 0) {
+    // compare the faces' geometric normals against their vertex normals, all along the rope (one face alone can sit in a fold and
+    // point the wrong way); flip the index order if most disagree
+    const p = this.pos, q = this.nor, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), last = (n - 1) * SUB - 1;
+    let vote = 0;
+    for (let i = 0; i < last; i += Math.max(1, Math.floor(last / 60))) for (let k = 0; k < RING; k += 7) {
+      const a = i * RING + k, b = i * RING + (k + 1) % RING, c = a + RING;
+      A.fromArray(p, a * 3); B.fromArray(p, b * 3).sub(A); C.fromArray(p, c * 3).sub(A);
+      const d = B.cross(C).normalize().dot(_v.fromArray(q, a * 3)); if (d === d) vote += d;
+    }
+    if (vote < 0) {
       const ix = this.geometry.index.array;
       for (let j = 0; j < ix.length; j += 3) { const s = ix[j + 1]; ix[j + 1] = ix[j + 2]; ix[j + 2] = s; }
       this.geometry.index.needsUpdate = true;

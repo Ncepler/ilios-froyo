@@ -155,7 +155,7 @@ def tex(M, name, data=True):
 
 
 # cup dimensions and profile: site/cup-dims.js and site/cup.js, metres
-H, RT, RB, T, ZB, ZU, BEAD = 0.0840, 0.0480, 0.0370, 0.00055, 0.0068, 0.0060, 0.00145
+H, RT, RB, T, ZB, ZU, BEAD = 0.0600, 0.0570, 0.0485, 0.00060, 0.0058, 0.0050, 0.00165
 SL = (RT - RB) / (H - 0.0016 - 0.0015)
 
 
@@ -222,14 +222,10 @@ def build_cup():
                 F.append((p, p + 1, p + k + 2, p + k + 1))
         mesh(name, V, F, [mat], uv)
 
-    lab = Mat("Label", Base_Color=lin("#efe5cf"), Roughness=0.5)
-    patch("Label", 0.047, 0.0455, 0.00006, lab)
-    foil = Mat("Foil")
-    c = tex(foil, "emblem_color", False); foil.link(c.outputs[0], foil.b.inputs["Base Color"]); foil.link(c.outputs[1], foil.b.inputs["Alpha"])
-    orm = tex(foil, "emblem_orm"); sp = foil.node("SeparateColor"); foil.link(orm.outputs[0], sp.inputs[0])
-    foil.link(sp.outputs[1], foil.b.inputs["Roughness"]); foil.link(sp.outputs[2], foil.b.inputs["Metallic"])
-    nm = foil.node("NormalMap", Strength=0.6); t = tex(foil, "emblem_normal"); foil.link(t.outputs[0], nm.inputs["Color"]); foil.link(nm.outputs[0], foil.b.inputs["Normal"])
-    patch("Emblem", 0.045, 0.0461, 0.00012, foil)
+    ink = Mat("Gold ink", Metallic=0.55, Roughness=0.36)              # printed straight on the paper (source/cup/emblem.py)
+    c = tex(ink, os.path.join(ROOT, "source/cup/sun.png"), False); ink.link(c.outputs[0], ink.b.inputs["Base Color"]); ink.link(c.outputs[1], ink.b.inputs["Alpha"])
+    ink.link(ink.bump(tex(ink, os.path.join(ROOT, "source/cup/sun-h.png")).outputs[0], 0.00016, 0.9), ink.b.inputs["Normal"])
+    patch("Emblem", 0.048, 0.0288, 0.00006, ink)
 
 
 # ------------------------------------------------------------------ froyo
