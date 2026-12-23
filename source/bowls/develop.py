@@ -15,6 +15,7 @@ from PIL import Image
 from scipy import ndimage
 
 SCALE, GW, GH, NEAR, FAR = 1.7, 144, 90, 0.60, 1.15
+LIFT = {'coconut': (1.42, 1.45, 1.50)}          # printed lighter: fresh coconut is white, its own small shadows greyed it (food only, by height)
 src, out = sys.argv[1:3]
 os.makedirs(out, exist_ok=True)
 
@@ -39,6 +40,10 @@ for k, vs in views.items():
     for i, (az, f) in enumerate(vs):
         c, z = read(f); a = np.clip(c[..., 3:], 0, 1); rgb = c[..., :3] / np.maximum(a, 1e-3)
         solid = a[..., 0] > .6
+        if k in LIFT:                                           # the shreds are the finely textured part of the frame; the glazed bowl is smooth
+            g = rgb.mean(2); g = np.where(solid, g, 0); tex = ndimage.gaussian_filter(np.abs(g - ndimage.gaussian_filter(g, 1.5)), 5) / (ndimage.gaussian_filter(g, 5) + 1e-3)
+            yy, xx = np.mgrid[:g.shape[0], :g.shape[1]]
+            m = np.clip((tex - .035) / .03, 0, 1) * (yy < g.shape[0] * .50); rgb = rgb * (1 + m[..., None] * (np.array(LIFT[k]) - 1))
         ij = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)          # bleed colour and depth outward past the edge
         rgb = np.where(solid[..., None], rgb, rgb[ij[0], ij[1]]); z = z[ij[0], ij[1]]
         v = np.clip(rgb / SCALE, 0, 1); v = np.where(v <= .0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - .055)
