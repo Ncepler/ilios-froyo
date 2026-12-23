@@ -17,8 +17,9 @@ const r = await pg.evaluate(async ([ks, own, flavor]) => {
   const bar = window.__bar; bar.pause(true);
   if (flavor && bar.photo) await bar.photo.setFlavor(flavor);
   for (const k of ks) { bar.jump(bar.xOf(k)); bar.add(k); let n = 0; while (n < 1500 && (bar.busy || n < 5)) { bar.step(5); n += 5; } }
-  const c = bar.camera.position, it = bar.items.find(i => i.def.key === ks[ks.length - 1]);
-  if (!own) bar.debugCam([it.x, 0.30, 0.62], [it.x - 0.01, 0.09, 0.28]); else if (!it) bar.jump(0.1); bar.reliefs.update(bar.camera); bar.render();
+  const c = bar.camera.position, it = bar.items.find(i => i.def.key === (ks[ks.length - 1] || (own ? '' : 'strawberry')));
+  if (!ks.length) bar.jump(own ? 0.1 : bar.xOf('strawberry'));
+  if (!own) bar.debugCam([it.x, 0.30, 0.62], [it.x - 0.01, 0.09, 0.28]); bar.reliefs.update(bar.camera); bar.render();
   return { added: bar.added, busy: bar.busy };
 }, [keys === 'none' ? [] : keys.split(','), !!own, flavor]);
 console.log(JSON.stringify(r));
