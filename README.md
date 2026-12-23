@@ -136,7 +136,7 @@ A photoreal still of the plain swirl (`renders/cup-still.jpg`), rendered offline
 pip install bpy numpy scipy numba scikit-image      # Python 3.13, bpy 5.3
 python source/still/swirl.py served swirl.npz --tau 330 --time 0.09    # ridged solid, then settling (about 2 min)
 python source/still/check_swirl.py swirl.npz        # closed, one piece, inside the paper, clear of the rim
-python source/still/still.py swirl.npz out.png --width 1200 --samples 110
+python source/still/still.py swirl.npz out.png --width 1200 --samples 72
 ```
 
 - **The swirl's path** is drawn, not simulated, after photos of the shop's own cups: a chunky fold or two, then one

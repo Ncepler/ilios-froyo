@@ -4,7 +4,7 @@
     python swirl.py served swirl.npz           # the shop's fold-and-plume (used for the still)
     python swirl.py rope.json swirl.npz [--voxel 0.32] [--no-settle] [--time 0.17] [--tau 250]
 
-1. The rope comes from the pour simulation (site/pour-sim.js), so where coils lie is where a poured rope lands.
+1. The rope is either served_rope(), drawn after photos of the shop's cups, or the laid rope from site/pour-sim.js.
 2. extrude(): each stretch of rope carries the cross-section of an 8-point star tip. The star keeps the angle it had
    in the spout, which is why the ridges wind slowly round the coil. Its surface has what a real tip leaves: fine
    lengthwise drag lines, slow pulsing of the flow, small tears on the ridge crests.
