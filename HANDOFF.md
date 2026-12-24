@@ -17,6 +17,7 @@ commit `1874d19`, and that deploy succeeded. Work happens on `claude/ilios-froyo
 | Cup and froyo at the bar | `source/cup/`, `site/cup-photo.js` | redone, six flavours |
 | The pour in the hero | `source/pour/`, `site/pour-lay.js`, `site/pour-light.js` | redone |
 | Spoons, tongs, scoops | `site/utensils.js` | redone |
+| Second page, `/2/` | `site/2/index.html`, `source/site2/` | redesigned 24 December; waiting for the owner's verdict, not on `main` |
 
 ## Open items
 
@@ -30,6 +31,7 @@ None of these has been asked for yet; the owner said "not now" to the first.
 4. The raspberry ladle is steel. The field notes only say "ladle"; the owner has not confirmed it.
 5. The hero's cup and machine are still lit the older, flatter way, which shows more next to the new froyo.
 6. The still has no figs, granola or honey on it; mentioned, never requested.
+7. `/2/halloween/` still has the first design of `/2/`.
 
 "Before this goes to the client" in the README also still applies (flavour list, real logo file).
 

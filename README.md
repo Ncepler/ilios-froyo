@@ -64,31 +64,35 @@ cd site && python3 -m http.server 8080
 
 ## Option two: `site/2/` (no 3D)
 
-A second, complete version of the site to pitch side by side with the 3D one, served at `/2/`. No WebGL: a calm,
-editorial page in the shop's own palette (limewash milk and oat, the gold sun, one olive branch), built to feel
-like the room. Sections: announcement ticker, hero, flavors today, toppings today (filterable), the warm pistachio
-kataifi, how it works, the story, the shop, visit (live open/closed in New York time, hours, map), FAQ, Instagram,
-a monthly-flavor email form, footer.
+A second, complete version of the site to pitch side by side with the 3D one, served at `/2/`. No WebGL. The shop is
+named after the sun and opens at five, so the page is one evening there: golden hour in the hero, orange along the
+topping bar, olive at the warm station, night at Visit, and the sun again in the footer. The headings follow a visit:
+Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Greek and Latin family.
 
 - `site/2/index.html` holds the page, styles and script (no build step, no libraries).
-- **Daily edits** are in the HTML: each flavor is one `<li class="flavor">`; add `class="soon"` to a topping that's
-  not out today. The ticker and the hero's "Now pouring" chip are plain text next to them. Hours live in `HOURS`
-  in the script and in the hours list.
-- The flavor photos are the `renders/cup-hero.jpg` Cycles render with the froyo recoloured per flavor (the twists
-  are two flavors banded along each coil); the skillet and the lounge are SVG illustrations in `site/2/img/`.
+- **Daily edits** are in the HTML: each flavor is one `<li class="fl">` (`data-key` picks the cup, `data-sky` the colour
+  behind it); add `class="soon"` to a topping that's not out today. Hours live in `HOURS` in the script and in the hours
+  list; the headline says "at five", so change it if opening time changes. The Visit heading and the sun on its arc
+  follow the clock in New York.
+- **Pictures:** `img/cups/` are the path-traced cups from `site/assets/cup/` cut out by their own meshes, all in exactly
+  the same place, so revealing one over another reads as a pour. `img/bowls/` are the bar's bowls from
+  `site/assets/bowls/`. To rebuild both, serve the site, then `node source/site2/cutouts.mjs DIR` and
+  `python3 source/site2/pack.py DIR`.
+- The older pictures in `site/2/img/` are no longer on this page, but `source/dev/halloween_img.py` grades the Halloween
+  photos from them, so keep them. `sun-wide.webp` is `renders/cup-macro.jpg`.
 - **Before launch:** point the email form at the shop's mailing list (it only confirms on the page for now) and
   make `og:image` absolute.
 
 ### Halloween: `site/2/halloween/`
 
-The same page after dark, served at `/2/halloween/`: every section, the toppings filter, the live open/closed
+The first version of `/2/` after dark, served at `/2/halloween/`: every section, the toppings filter, the live open/closed
 status and the email form carry over, in a plum-black room with a pumpkin glow. Kept deliberately light: the line
 sun still turns behind the hero arch (in candlelight) under a full moon, the olive branch stays (moonlit), one bat
 crosses now and then, the sun mark is a jack-o'-lantern sun, the kicker rules are candy corn, and the "on the
 machines tonight" line counts the nights to Halloween. The flavors keep their real names except Ghost Tart; the
 warm station is "the cauldron", and there's a costume question in the FAQ. Animation stops under reduced motion.
 
-- `site/2/halloween/index.html` is a copy of `site/2/index.html` with its own tokens, copy and decorations; daily
+- `site/2/halloween/index.html` began as a copy of the first `site/2/index.html`, with its own tokens, copy and decorations; daily
   edits work the same way. It links back to `/2/` from the footer.
 - The photos are night grades of `site/2/img/`, with small ghost faces on the white swirls:
   `python3 source/dev/halloween_img.py` rebuilds them into `site/2/halloween/img/`. `lounge.svg` (moon, cobweb,
