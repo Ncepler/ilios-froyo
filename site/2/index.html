@@ -95,7 +95,7 @@ section, footer { position: relative; scroll-margin-top: 0 }
 @media (max-width: 760px), (max-width: 1100px) and (max-aspect-ratio: 1) {
   .hero { padding-top: 76px; align-content: space-between; min-height: max(640px, 100svh) }
   .hero h1 { font-size: min(19.4vw, 12svh) } .disc { width: 128vw; right: -34vw; top: 24svh }
-  .hero .cup { position: relative; right: auto; bottom: auto; justify-self: center; width: min(68vw, 34svh); margin: .5svh 0 1svh 18vw } .hero-foot { margin-top: 12px; gap: 14px }
+  .hero .cup { position: relative; right: auto; bottom: auto; justify-self: center; width: min(68vw, 34svh); margin: .5svh 0 1svh 18vw } .hero-foot { margin-top: 12px; gap: 14px } .hero-foot > p:not(.count) { order: 1 } .hero .row { gap: 4px 18px } .hero .row .btn { padding: 0 22px }     /* the button first, so it is on the first screen */
 }
 @media (prefers-reduced-motion: no-preference) {
   .js .hero h1 i { animation: up .9s var(--out) both; animation-delay: calc(var(--i) * 80ms + 120ms) }
@@ -177,7 +177,7 @@ footer { background: var(--sun); padding: clamp(48px, 6vw, 96px) var(--pad) 0; o
 .foot { display: flex; flex-wrap: wrap; gap: 8px 40px; font-weight: 600 } .foot span:last-child { margin-left: auto } .foot-links + .foot { margin-top: 14px }
 .set { position: relative; margin-top: 24px; height: 27vw; overflow: clip } .set::before { content: ''; position: absolute; z-index: -1; width: 58vw; aspect-ratio: 1; border-radius: 50%; background: var(--disc); left: 21vw; top: 0 }
 .set b { position: absolute; left: 0; right: 0; bottom: -.13em; text-align: center; font-size: 34vw; line-height: .8; letter-spacing: -.05em; font-weight: 800; font-variation-settings: 'FLAR' 100, 'VOLM' 100 }
-@media (max-width: 760px) { .foot span:last-child { margin-left: 0 } }
+@media (max-width: 760px) { .foot span:last-child { margin-left: 0 } .foot { gap: 0 28px } .foot > * { padding: 10px 0 } .foot-links + .foot { margin-top: 0 } }
 
 @media (prefers-reduced-motion: no-preference) {
   .js .bowls li, .js .pans li { transition: transform .7s var(--out), opacity .4s ease; transition-delay: calc(var(--i, 0) * 55ms) }
