@@ -21,6 +21,7 @@ site/                       the website: plain HTML + ES modules, no build step 
   froyo.js / shade.js       the six flavours and the soft-serve material (wrapped light, pores, twist, bean specks)
   cup.js / cup-dims.js      the real-size Ilios cup, built in code
   bar.js                    "Top it off": the topping bar, live (scene, utensils, physics, sauces, swipe mode)
+  utensils.js               the serving tools: spoons, tongs, ladle, disher, clear scoop (shapes, steel/wood/clear materials, how each rests)
   cup-photo.js              the visitor's cup at the bar: the settled swirl and bowl, wearing path-traced pictures
   bowl-relief.js            the filled bowls: path-traced pictures projected onto relief built from their depth maps
   bar-heap.js               the bowl shapes, and plain live heaps (only used if the pictures are missing)

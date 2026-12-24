@@ -20,6 +20,7 @@ import * as PC from './bar-pieces.js';
 import { bowlGeometry, buildHeap } from './bar-heap.js';
 import { BowlReliefs, contactShadow } from './bowl-relief.js';
 import { Post } from './post.js';
+import { buildUtensil, toolRoom, REST } from './utensils.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -129,6 +130,7 @@ export async function initBar(o) {
   // ------------------------------------------------------------------ materials
   // (built in small slices that give the page back between them: this runs while you are still scrolling the pour)
   const mats = await makeMaterials(roomScene);
+  mats.toolEnv = toolRoom(renderer);
   const pieceMat = PC.pieceMaterial(), jellyMat = PC.pieceMaterial({ jelly: true });
   const matFor = v => v.cls ? PC.toppingMaterial(v.cls) : v.jelly ? jellyMat : pieceMat;
 
@@ -310,7 +312,7 @@ export async function initBar(o) {
         // dig in: down into the heap, tipping the scoop
         const u = ease(t / t1);
         S.copy(S0); S.y -= tool.dig * Math.sin(u * Math.PI) + 0.003 * u;
-        tool.place(S, rest.q, u * 0.35, 0, 0);
+        tool.place(S, rest.q, u * 0.35, 0, 0); tool.grip(ease(clamp(u * 1.6 - 0.6))); if (sauceLike) tool.fill(u);
         if (a.portion) a.portion.obj.scale.setScalar(Math.max(0.001, u));
       } else if (t < t2) {
         const u = ease((t - t1) / T.lift);
@@ -324,7 +326,7 @@ export async function initBar(o) {
       } else if (t < t4) {
         const u = (t - t3) / T.pour;
         if (!sauceLike) {
-          tool.place(over, rest.q, 0, 1, ease(Math.min(1, u * 1.6)));
+          tool.place(over, rest.q, 0, 1, ease(Math.min(1, u * 1.6))); tool.grip(1 - 0.75 * ease(clamp((u - 0.18) / 0.2)));
           if (!a.dropped && u > 0.22) { a.dropped = true; a.released = true; release(a); }
         } else {
           // the rolls go on first, then the stream: the tool sweeps back and forth over the swirl
@@ -338,16 +340,16 @@ export async function initBar(o) {
             cup.localToWorld(S.set(k.x, top - 0.012, k.z));
             tool.place(S, rest.q, 0, 1, tool.pourTip);
             if (!a.sauce) { a.sauce = startSauce(def, entry); a.released = true; }
-            a.sauce.feed(tool.tipWorld(_tip), v);
+            a.sauce.feed(tool.tipWorld(_tip), v); tool.fill(1 - 0.94 * v);
           }
         }
       } else if (t < t5) {
         if (a.sauce && !a.sauce.ended) a.sauce.end();
         const u = ease((t - t4) / T.back);
         C.copy(over).lerp(S0, 0.5); C.y = Math.max(over.y, S0.y) + 0.08;
-        tool.place(bez(over, C, S0, u, S), rest.q, 0, 1 - u, (1 - u) * (sauceLike ? tool.pourTip : 1));
+        tool.place(bez(over, C, S0, u, S), rest.q, 0, 1 - u, (1 - u) * (sauceLike ? tool.pourTip : 1)); tool.grip(0.25 * (1 - u)); tool.fill(0);
       } else {
-        tool.place(S0, rest.q, 0, 0, 0);
+        tool.place(S0, rest.q, 0, 0, 0); tool.grip(0);
         a.done = true;
         item.busy = false;
         version++;
@@ -384,11 +386,11 @@ export async function initBar(o) {
         obj.add(im);
         return im;
       });
-      const used = vs.map(() => 0), rr = item.tool.cap;
+      const used = vs.map(() => 0), rr = item.tool.cap, sp = item.tool.spread;
       for (let i = 0; i < n; i++) {
         const vi = which[i], v = vs[vi], im = ims[vi], idx = used[vi]++;
         const a = R() * Math.PI * 2, d = Math.sqrt(R()) * rr;
-        const b = { kind: 'piece', im, idx, v, r: v.r, flat: !!v.flat || def.kind === 'rolls', p: new THREE.Vector3(Math.cos(a) * d, (R() * 0.6 + 0.2) * rr * 0.7, Math.sin(a) * d * 0.8), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 6.3, R() * 6.3, R() * 6.3)) };
+        const b = { kind: 'piece', im, idx, v, r: v.r, flat: !!v.flat || def.kind === 'rolls', p: new THREE.Vector3(Math.cos(a) * d * sp[0], (R() * 0.6 + 0.2) * rr * 0.7 * sp[1], Math.sin(a) * d * 0.8 * sp[2]), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 6.3, R() * 6.3, R() * 6.3)) };
         if (def.kind === 'rolls') b.q.identity();
         im.setMatrixAt(idx, _mt.compose(b.p, b.q, _s.set(1, 1, 1)));
         if (v.tint) im.setColorAt(idx, v.tint[(R() * v.tint.length) | 0]);
@@ -1284,7 +1286,6 @@ async function makeMaterials(roomScene) {
   M.steel = new THREE.MeshStandardMaterial({ color: '#d9d9d6', roughness: 0.22, metalness: 1 });
   M.blackPlastic = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.4 });
   M.jarGlass = new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.04, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });      // glass: only its reflections
-  M.clear = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.08, transparent: true, opacity: 0.35, depthWrite: false });
   // clear glass has no body colour: all it does is reflect a few percent of the room. It used to be lit like a pale surface at
   // 7% alpha (HDR bright, clamped on the canvas but not in the post pass's float buffer), which veiled every bowl behind it.
   // Black plus additive blending leaves only the reflection and neither dims nor fogs what is behind.
@@ -1787,7 +1788,7 @@ function buildLabel(it, M) {
   if (chalk) {
     // on a pick stuck into the heap
     const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.09, 6), M.woodDark);
-    pick.position.set(0, -0.045, 0);
+    pick.position.set(0, -0.045, -0.0045);
     card.add(pick);
     card.position.set(it.x + 0.03, (it.heapTop || 0.07) + 0.05, it.z + 0.04);
     card.rotation.x = -0.12;
@@ -1820,42 +1821,14 @@ function buildTool(type, it, M) {
   root.add(body);
   let cap = 0.012, dig = 0.012, tipAxis = new THREE.Vector3(0, 0, 1), tipAngle = 1.9;
   const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
-  // tools are built pointing along -z (working end) with the handle running back toward +z (to you) and up
-  if (type === 'spoon' || type === 'ladle' || type === 'metal' || type === 'soup') {
-    const mat = type === 'metal' ? M.steel : type === 'soup' ? M.ceramic : M.wood;
-    const len = type === 'soup' ? 0.13 : type === 'ladle' ? 0.2 : 0.24, bw = type === 'soup' ? 0.022 : type === 'ladle' ? 0.024 : 0.019;
-    const handle = mesh(new THREE.CylinderGeometry(type === 'soup' ? 0.006 : 0.0045, type === 'soup' ? 0.008 : 0.0055, len, 10), mat);
-    handle.rotation.x = Math.PI / 2; handle.position.z = len / 2 + bw * 0.6;
-    const bowl = mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat);
-    bowl.scale.set(bw, bw * 0.55, bw * (type === 'soup' ? 1.5 : 1.3));
-    body.add(handle, bowl);
-    scoop.position.set(0, 0.002, 0);
+  // the hand tools (utensils.js) point along -z (working end) with the handle running back toward +z (to you) and up
+  const u = type === 'jar' || type === 'jug' ? null : buildUtensil(type, body, { env: M.toolEnv, food: it.def.heap || (SAUCE[it.def.sauce] || {}).color, sauce: SAUCE[it.def.sauce], seed: Math.round(it.x * 800) % 97 });
+  if (u) {
+    scoop.position.set(...u.scoop);
     body.add(scoop);
-    cap = bw * 0.75; dig = 0.022;
-  } else if (type === 'tongs') {
-    for (const s of [-1, 1]) {
-      const arm = mesh(new THREE.BoxGeometry(0.004, 0.0025, 0.2), M.steel);
-      arm.position.set(s * 0.008, 0, 0.1); arm.rotation.y = s * -0.03;
-      const pad = mesh(new THREE.BoxGeometry(0.006, 0.012, 0.03), M.steel);
-      pad.position.set(s * 0.011, -0.004, 0.012);
-      body.add(arm, pad);
-    }
-    body.add(scoop);
-    cap = 0.011; dig = 0.018; tipAngle = 0.9;
-  } else if (type === 'scoop') {
-    const sc = mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 20, 1, true, 0, Math.PI), M.clear);
-    sc.rotation.set(Math.PI / 2, 0, Math.PI / 2); sc.position.z = 0.0;
-    const h = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 10), M.clear);
-    h.rotation.x = Math.PI / 2; h.position.z = 0.07;
-    body.add(sc, h, scoop);
-    cap = 0.016; dig = 0.02;
-  } else if (type === 'disher') {
-    const cupM = mesh(new THREE.SphereGeometry(0.021, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.steel);
-    const h = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.11, 12), M.blackPlastic);
-    h.rotation.x = Math.PI / 2; h.position.z = 0.075;
-    body.add(cupM, h, scoop);
-    scoop.position.y = 0.004;
-    cap = 0.012; dig = 0.02; tipAngle = 2.6;
+    cap = { spoon: 0.0145, metal: 0.0165, ladle: 0.018, soup: 0.0165, tongs: 0.0095, scoop: 0.0165, disher: 0.012 }[type];
+    dig = { tongs: 0.018, scoop: 0.02, disher: 0.02 }[type] || 0.022;
+    tipAngle = { tongs: 0.9, disher: 2.6 }[type] || 1.9;
   } else if (type === 'jar') {
     // the honey drizzler is lifted and tipped itself
     const top = mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.03, 24), M.steel);
@@ -1889,17 +1862,17 @@ function buildTool(type, it, M) {
   const def = it.def;
   if (type === 'jar' || type === 'jug') {
     rest.pos.set(it.x, 0, it.z);
-  } else if (def.bowl === 'skillet') {
-    rest.pos.set(it.x + 0.02, it.photo ? it.heapTop + 0.006 : 0.06, it.z - 0.01);
-    rest.q.setFromEuler(new THREE.Euler(-0.55, 0.3, 0));
   } else {
-    const top = it.heapTop || 0.06;
-    rest.pos.set(it.x + 0.012, top - 0.004, it.z + 0.01);
-    rest.q.setFromEuler(new THREE.Euler(-0.5, (it.back ? -0.2 : 0.25), 0));
+    // tucked into the food with the handle leaning out over the rim: to your right, or to the left where a flag stands on the right
+    const L = REST[type], v = Math.sin(it.x * 57.3 + 1.7), top = it.heapTop || 0.06;
+    const yaw = def.bowl === 'skillet' ? 0.72 + 0.1 * v : (def.chalk ? -1 : 1) * ((it.back ? 0.8 : 0.72) + 0.2 * v);
+    rest.pos.set(it.x + Math.sin(yaw) * 0.014, top - L.sink, it.z + 0.012);
+    rest.q.setFromEuler(new THREE.Euler(-L.up, yaw, -L.roll * Math.sign(yaw), 'YXZ'));
   }
   const pourTip = type === 'jar' || type === 'jug' ? 1 : 0.62;
-  const qTip = new THREE.Quaternion(), qLevel = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0)), X = new THREE.Vector3(1, 0, 0), off = new THREE.Vector3();
+  const qTip = new THREE.Quaternion(), qLevel = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0)), X = new THREE.Vector3(1, 0, 0), off = new THREE.Vector3(), lip = u && u.lip ? new THREE.Vector3(...u.lip) : null, _l = new THREE.Vector3();
   const tool = {
+    grip: u ? u.grip : () => {}, fill: u ? u.fill : () => {}, hasLip: !!lip,
     root, scoop, rest, cap, dig: type === 'jar' || type === 'jug' ? 0 : dig, pourTip, restScoop: new THREE.Vector3(),
     // orient the tool, then put it where its working end lands on `target` (world)
     place(target, q, digTilt = 0, lift = 0, tip = 0) {
@@ -1911,12 +1884,15 @@ function buildTool(type, it, M) {
       root.position.set(0, 0, 0);
       root.updateMatrixWorld(true);
       scoop.getWorldPosition(off);
+      // a sauce leaves over the edge of the spoon: as it tips, that edge is what is held over the cup
+      if (lip && tip) off.lerp(body.localToWorld(_l.copy(lip)), Math.min(1, tip / pourTip));
+      if (u) u.near(1 - Math.min(1, lift * 1.6));
       root.position.copy(target).sub(off);
       root.updateMatrixWorld(true);
     },
-    shadeR: type === 'tongs' ? 0.011 : type === 'disher' ? 0.012 : 0.0085,
-    ends(a, b) { root.updateMatrixWorld(true); body.localToWorld(a.set(0, 0, 0)); body.localToWorld(b.set(0, 0, 0.2)); },
-    tipWorld(out) { scoop.updateMatrixWorld(true); return scoop.getWorldPosition(out); },
+    shadeR: u ? u.r : 0.0085, spread: (u && u.spread) || [1, 1, 1],
+    ends(a, b) { root.updateMatrixWorld(true); body.localToWorld(a.set(...(u ? u.a : [0, 0, 0]))); body.localToWorld(b.set(...(u ? u.b : [0, 0, 0.2]))); },
+    tipWorld(out) { scoop.updateMatrixWorld(true); return lip ? body.localToWorld(out.copy(lip)) : scoop.getWorldPosition(out); },
   };
   // where the working end sits at rest
   root.quaternion.copy(rest.q); body.quaternion.identity(); root.position.copy(rest.pos); root.updateMatrixWorld(true);
