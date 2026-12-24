@@ -8,6 +8,8 @@ What the shop actually serves, how its room is laid out and the order of its top
 [`docs/ILIOS-FIELD-NOTES.md`](docs/ILIOS-FIELD-NOTES.md) (researched from the shop's and customers' TikToks and
 local press, October 2026). The site follows those notes.
 
+Picking this up? Start with [`HANDOFF.md`](HANDOFF.md): where things stand, what is open, how to check a change.
+
 ## What's in here
 
 ```
@@ -40,6 +42,8 @@ source/
   bowls/                    fills the bowls with physics and photographs them: hd, settle, soft, contents, shoot, develop
   pour/                     the line the pour is laid along, and its light: path, stages, bake, pack
   dev/bowls.mjs             photographs bowls of the live bar; dev/bar_add.mjs adds toppings and photographs the cup
+  dev/bar_undo.mjs, flavours.mjs, heroscroll.mjs, tools.mjs
+                            checks and pictures of the bar and the hero (see HANDOFF.md)
   dev/pieces.mjs            renders the pieces lab (site/_pieces.html) to a PNG, for judging pieces
   validate_pour.mjs         headless checks on the site's pour -> physics_report.json
   build.py / tex.py         Blender: cup, machine, room, materials, textures -> GLB
