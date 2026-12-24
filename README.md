@@ -64,7 +64,7 @@ cd site && python3 -m http.server 8080
 
 ## Option two: `site/2/` (no 3D)
 
-A second, complete version of the site to pitch side by side with the 3D one, served at `/2/`. No WebGL. The shop is
+A second, complete version of the site to pitch side by side with the 3D one, served at `/2/`. One small WebGL moment, the cup's turn. The shop is
 named after the sun and opens at five, so the page is one evening there: golden hour in the hero, orange along the
 topping bar, olive at the warm station, night at Visit, and the sun again in the footer. The headings follow a visit:
 Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Greek and Latin family.
@@ -78,6 +78,10 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
   the same place, so revealing one over another reads as a pour. `img/bowls/` are the bar's bowls from
   `site/assets/bowls/`. To rebuild both, serve the site, then `node source/site2/cutouts.mjs DIR` and
   `python3 source/site2/pack.py DIR`.
+- **The turn:** picking a flavor pours it in while the cup makes one full turn and the colour spreads, all in `TIME` (900 ms).
+  `site/2/spin.js` draws the real swirl and cup only during the turn, and matches the still picture at both ends. Without WebGL,
+  or with reduced motion, the plain pour runs instead. `source/site2/spin.py` makes its data (`img/cups/spin.*`) from the settled
+  swirl, which is not in the repo (see "Things that will bite" in HANDOFF.md).
 - `sun-wide.webp` is `renders/cup-macro.jpg`. The older pictures in `site/2/img/` (all but `og.jpg`) are no longer used.
 - **Before launch:** point the email form at the shop's mailing list (it only confirms on the page for now) and
   make `og:image` absolute.

@@ -391,20 +391,42 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
   matchMedia('(min-width: 761px)').addEventListener('change', () => setMenu(false));
 
   /* ---- flavors: every picture is the same cup, so revealing the new one from the bottom up reads as a pour.
-          The colour spreads out from the cup. Fast clicking just stacks another pour on top. */
-  const pull = $('.pull'), cup = $('#cup'), list = $$('.fl'), src = k => `img/cups/${k}.webp`; let on = $('.fl.is-on'), turn = 0;
-  const warmUp = new IntersectionObserver(e => { if (e[0].isIntersecting) { list.forEach(l => new Image().src = src(l.dataset.key)); warmUp.disconnect(); } }, { rootMargin: '600px' }); warmUp.observe(pull);
+          The colour spreads out from the cup, and the cup turns once (spin.js); all three finish together.
+          Fast clicking just stacks another pour on top and keeps the cup turning. */
+  const pull = $('.pull'), cup = $('#cup'), list = $$('.fl'), src = k => `img/cups/${k}.webp`; TIME = 900; let on = $('.fl.is-on'), turn = 0, spin = null, shown = on.dataset.key;
+  const warmUp = new IntersectionObserver(e => { if (e[0].isIntersecting) { list.forEach(l => new Image().src = src(l.dataset.key)); warmUp.disconnect(); if (!calm.matches) import('./spin.js').then(m => m.load(cup, list.map(l => l.dataset.key))).then(s => { spin = s; }).catch(() => {}); } }, { rootMargin: '600px' }); warmUp.observe(pull);
+  // cubic-bezier(.77,0,.175,1) as a function, so the pour climbs exactly as it does without the spin
+  const inout = x => { let a = 0, b = 1; for (let i = 0; i < 22; i++) { const t = (a + b) / 2; 3 * (1 - t) ** 2 * t * .77 + 3 * (1 - t) * t * t * .175 + t ** 3 < x ? a = t : b = t; } return 3 * (1 - a) * a * a + a ** 3; };
+  let layers = [], raf = 0, ang = 0, vel = 0, from = 0, v0 = 0, start = 0, spread = null; const FULL = Math.PI * 2;
+  function halt() { cancelAnimationFrame(raf); raf = 0; layers = []; ang = vel = 0; spin && spin.canvas.remove(); $$('img', cup).forEach(i => i.style.visibility = ''); }
+  function step(t) {
+    if (start < 0) { start = t; layers[layers.length - 1].t0 = t; if (spread) spread.startTime = t; }      // everything starts on the first frame that is drawn
+    const x = Math.min(1, Math.max(0, (t - start) / TIME)), way = goal - from, c = v0;       // one smooth turn that picks up whatever speed the cup already has
+    const s3 = x ** 3 * (10 - 15 * x + 6 * x * x); ang = from + way * s3 + c * (x - x ** 3 * (6 - 8 * x + 3 * x * x)); vel = way * 30 * x * x * (1 - x) ** 2 + c * (1 - x * x * (18 - 32 * x + 15 * x * x));
+    for (const l of layers) l.edge = l.t0 === null ? spin.full : .44 + (spin.full - .44) * inout(Math.min(1, Math.max(0, (t - l.t0) / TIME)));
+    const full = layers.map(l => l.edge >= spin.full - 1e-4).lastIndexOf(true); if (full > 0) layers.splice(0, full);
+    if (x >= 1 || !spin.ok) return halt();
+    spin.draw(layers, ang); raf = requestAnimationFrame(step);
+  }
+  let goal = FULL;
+  function whirl(was, key, img) {
+    for (const l of layers) if (l.t0 < 0) l.t0 = performance.now(); from = raf ? ang % FULL : 0; v0 = raf ? vel : 0; goal = from > .5 ? FULL * 2 : FULL; start = -1; spread = null;
+    if (!raf) layers = [{ key: was, edge: spin.full, t0: null }];
+    layers.push({ key, edge: .44, t0: -1 }); if (layers.length > 4) layers.shift(); layers[0].t0 = null;
+    cup.replaceChildren(img); spin.draw(layers, from); cup.append(spin.canvas); img.style.visibility = 'hidden';                    // the finished picture waits underneath
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(step);
+  }
   async function pour(li) {
     if (li === on) return; on = li; const me = ++turn, sky = li.dataset.sky;
     list.forEach(l => { l.classList.toggle('is-on', l === li); $('button', l).setAttribute('aria-pressed', l === li); });
     const img = new Image(1100, 1299); img.alt = ''; img.src = src(li.dataset.key); try { await img.decode(); } catch { return; } if (me !== turn) return;
-    const flood = document.createElement('div'); flood.className = 'flood'; flood.style.background = sky; pull.append(flood); cup.append(img); pull.dataset.bg = sky;
+    const flood = document.createElement('div'); flood.className = 'flood'; flood.style.background = sky; pull.append(flood); pull.dataset.bg = sky; const was = shown; shown = li.dataset.key; const whirls = spin && spin.ok && !calm.matches; if (whirls) whirl(was, shown, img); else cup.append(img);
     const c = cup.getBoundingClientRect(), s = pull.getBoundingClientRect(), o = `${c.left + c.width / 2 - s.left}px ${c.top + c.height / 2 - s.top}px`, r = Math.hypot(s.width, s.height);
     const a = calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: `circle(0px at ${o})` }, { clipPath: `circle(${r}px at ${o})` }];
     const b = calm.matches ? a : [{ clipPath: 'inset(56% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }];
-    const f = flood.animate(a, { duration: calm.matches ? 200 : 900, easing: OUT }), g = img.animate(b, { duration: calm.matches ? 200 : 700, easing: INOUT });
+    const f = flood.animate(a, { duration: calm.matches ? 200 : TIME, easing: OUT });
     f.finished.then(() => { pull.style.background = sky; while (flood.previousElementSibling?.classList.contains('flood')) flood.previousElementSibling.remove(); flood.remove(); onScroll(); }).catch(() => {});
-    g.finished.then(() => { while (img.previousElementSibling) img.previousElementSibling.remove(); }).catch(() => {});
+    if (whirls) spread = f; else img.animate(b, { duration: calm.matches ? 200 : TIME, easing: INOUT }).finished.then(() => { while (img.previousElementSibling) img.previousElementSibling.remove(); }).catch(() => {});
   }
   list.forEach(l => $('button', l).addEventListener('click', () => pour(l)));
 
