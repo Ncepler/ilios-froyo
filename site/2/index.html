@@ -13,7 +13,7 @@
 <meta property="og:description" content="The sun comes out at five. Organic Greek froyo, made daily, at 1355 Old Northern Blvd.">
 <meta property="og:image" content="img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='12' fill='%23E8960C'/%3E%3Cg stroke='%23E8960C' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M32 4v10M32 50v10M4 32h10M50 32h10M12 12l7 7M45 45l7 7M52 12l-7 7M19 45l-7 7'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='%23C98A2B'%3E%3Ccircle cx='32' cy='32' r='14'/%3E%3Cpath d='M29.9 16.6L32.0 1.0L34.1 16.6ZM36.7 17.2L45.5 4.1L40.6 19.1ZM42.7 20.7L56.2 12.7L45.3 24.1ZM46.5 26.5L62.2 25.1L47.4 30.7ZM47.4 33.3L62.2 38.9L46.5 37.5ZM45.3 39.9L56.2 51.3L42.7 43.3ZM40.6 44.9L45.5 59.9L36.7 46.8ZM34.1 47.4L32.0 63.0L29.9 47.4ZM27.3 46.8L18.5 59.9L23.4 44.9ZM21.3 43.3L7.8 51.3L18.7 39.9ZM17.5 37.5L1.8 38.9L16.6 33.3ZM16.6 30.7L1.8 25.1L17.5 26.5ZM18.7 24.1L7.8 12.7L21.3 20.7ZM23.4 19.1L18.5 4.1L27.3 17.2Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Commissioner:FLAR,VOLM,wght@0..100,0..100,400..800&display=swap" rel="stylesheet">
@@ -150,10 +150,11 @@ section, footer { position: relative; scroll-margin-top: 0 }
 /* ---- weigh, under the gold sun */
 .weigh { background: var(--plaster); overflow: clip }
 .weigh-top { padding: var(--gap) var(--pad) clamp(40px, 5vw, 80px) } .weigh .head { margin: 0 }
-.gold { position: relative; min-height: min(62.5vw, 100svh); display: grid; align-items: end; justify-items: end; padding: var(--pad); overflow: clip }
-.gold img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 50% }
-.gold div { position: relative; width: min(100%, 25em) } .gold h2 { font-size: clamp(56px, 7.4vw, 132px); margin-bottom: .18em } .gold p + p { margin-top: .8em }
-@media (max-width: 760px) { .gold { padding: 0 0 56px; display: block } .gold img { position: static; height: 92vw } .gold div { padding: 28px var(--pad) 0 } }
+.gold { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: end }
+.gold img { width: 100%; height: min(58vw, 100svh); object-fit: cover } .gold div { padding: 0 var(--pad) clamp(40px, 5vw, 88px) clamp(28px, 4vw, 72px) }
+.gold h2 { font-size: clamp(56px, 7.4vw, 132px); margin-bottom: .18em } .gold p { max-width: 27em } .gold p + p { margin-top: .8em }
+.gold blockquote { margin: 0 0 1em; font-size: clamp(22px, 2vw, 34px); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; text-wrap: balance }
+@media (max-width: 760px) { .gold { display: block; padding-bottom: 56px } .gold img { height: 96vw } .gold div { padding: 28px var(--pad) 0 } }
 
 /* ---- night */
 .visit { background: var(--night); color: #F6E7CC; padding: var(--gap) var(--pad) 0 }
@@ -190,7 +191,7 @@ footer { background: var(--sun); padding: clamp(48px, 6vw, 96px) var(--pad) 0; o
 <a class="skip" href="#main">Skip to content</a>
 <header id="top"></header>                              <!-- the menu goes in here; its links are in the script, and in the footer -->
 <noscript><nav class="plain-nav"><a href="#flavors">Flavors</a><a href="#toppings">Toppings</a><a href="#visit">Visit</a></nav></noscript>
-<template id="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="11" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M32 2v12M32 50v12M2 32h12M50 32h12M10.8 10.8l8.5 8.5M44.7 44.7l8.5 8.5M53.2 10.8l-8.5 8.5M19.3 44.7l-8.5 8.5"/><path d="M43.5 4.3l-4.2 10.6M24.7 49.1l-4.2 10.6M59.7 20.5l-10.6 4.2M14.9 39.5L4.3 43.7M59.7 43.5l-10.6-4.2M14.9 24.5L4.3 20.3M43.5 59.7l-4.2-10.6M24.7 14.9L20.5 4.3" stroke-width="1.1"/></g></svg></template>
+<template id="mark"><svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><circle cx="32" cy="32" r="12.5"/><path d="M30.6 17.6L32.0 1.0L33.4 17.6ZM35.1 17.8L41.6 2.5L37.8 18.7ZM39.3 19.5L50.2 6.9L41.6 21.2ZM42.8 22.4L57.1 13.8L44.5 24.7ZM45.3 26.2L61.5 22.4L46.2 28.9ZM46.4 30.6L63.0 32.0L46.4 33.4ZM46.2 35.1L61.5 41.6L45.3 37.8ZM44.5 39.3L57.1 50.2L42.8 41.6ZM41.6 42.8L50.2 57.1L39.3 44.5ZM37.8 45.3L41.6 61.5L35.1 46.2ZM33.4 46.4L32.0 63.0L30.6 46.4ZM28.9 46.2L22.4 61.5L26.2 45.3ZM24.7 44.5L13.8 57.1L22.4 42.8ZM21.2 41.6L6.9 50.2L19.5 39.3ZM18.7 37.8L2.5 41.6L17.8 35.1ZM17.6 33.4L1.0 32.0L17.6 30.6ZM17.8 28.9L2.5 22.4L18.7 26.2ZM19.5 24.7L6.9 13.8L21.2 22.4ZM22.4 21.2L13.8 6.9L24.7 19.5ZM26.2 18.7L22.4 2.5L28.9 17.8Z"/></svg></template>
 
 <div id="site">
 <main id="main">
@@ -295,8 +296,8 @@ footer { background: var(--sun); padding: clamp(48px, 6vw, 96px) var(--pad) 0; o
 
   <section class="weigh" data-bg="#F1E9DC" aria-labelledby="weigh-h">
     <div class="weigh-top head"><h2 class="big" id="weigh-h">Weigh.</h2><p class="text">Pay by weight at the register, under the gold sun. Then find a seat by the tall front windows, between the olive trees.</p></div>
-    <div class="gold" id="story"><img src="img/sun-wide.webp" width="1400" height="875" alt="The gold sun face from an Ilios cup, up close" loading="lazy">
-      <div><h2 class="big" lang="el">Ήλιος</h2><p>Say it “EE-lee-os.” Andrew and Sophia Quintero run the shop, and Sophia grew up in Cyprus.</p><p>The froyo is nonfat Greek yogurt and kefir, sweetened with organic cane sugar. The tart and vanilla are organic, and the fruit flavors are made with real fruit.</p></div>
+    <div class="gold" id="story"><img src="img/mosaic.webp" width="1800" height="1500" alt="The Ilios sun, a gold face with pointed rays, laid as a stone mosaic" loading="lazy">
+      <div><h2 class="big" lang="el">Ήλιος</h2><blockquote>“A little piece of the Mediterranean, inspired by the place I call home.”</blockquote><p>Say it “EE-lee-os.” Andrew and Sophia Quintero run the shop, and Sophia grew up in Cyprus.</p><p>The froyo is nonfat Greek yogurt and kefir, sweetened with organic cane sugar. The tart and vanilla are organic, and the fruit flavors are made with real fruit.</p></div>
     </div>
   </section>
 

@@ -85,7 +85,9 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
   `site/2/spin.js` draws the real swirl and cup only during the turn, and matches the still picture at both ends. Without WebGL,
   or with reduced motion, the plain pour runs instead. `source/site2/spin.py` makes its data (`img/cups/spin.*`) from the settled
   swirl, which is not in the repo (see "Things that will bite" in HANDOFF.md).
-- `sun-wide.webp` is `renders/cup-macro.jpg`. The older pictures in `site/2/img/` (all but `og.jpg`) are no longer used.
+- `mosaic.webp`, in the story section, is the shop's real logo sun laid in tile (`source/site2/mosaic.py`, from a screenshot of their Instagram
+  profile photo that is not in the repo). The quote beside it is from their 31 July post. `og.jpg` is a shot of the hero.
+- The other loose pictures in `site/2/img/` are from the first design and no longer used; the suns in them are not the shop's logo.
 - **Before launch:** make `og:image` absolute.
 
 ## The hero: the pour
