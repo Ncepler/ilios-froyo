@@ -39,6 +39,12 @@
     "opens": "17:00",
     "closes": "22:00"
   }],
+  "specialOpeningHoursSpecification": [
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-24", "validThrough": "2026-12-24", "opens": "12:00", "closes": "17:00" },
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-25", "validThrough": "2026-12-25", "opens": "00:00", "closes": "00:00" },
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-26", "validThrough": "2026-12-26", "opens": "15:00", "closes": "22:00" },
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-27", "validThrough": "2026-12-27", "opens": "15:00", "closes": "22:00" }
+  ],
   "servesCuisine": ["Frozen yogurt", "Greek"],
   "sameAs": ["https://www.instagram.com/iliosfroyo/"]
 }
@@ -152,11 +158,13 @@ section, footer { position: relative; scroll-margin-top: 0 }
 /* ---- night */
 .visit { background: var(--night); color: #F6E7CC; padding: var(--gap) var(--pad) 0 }
 .now { font-size: clamp(44px, 7vw, 124px); color: var(--sun); max-width: 11em }
+.count { display: flex; align-items: baseline; gap: .55em; font-weight: 600; font-variant-numeric: tabular-nums } .count[hidden] { display: none } .count b { font-weight: 800 } .count i { font-style: normal }
+.count.is-big { margin-top: clamp(20px, 2.4vw, 36px); flex-wrap: wrap; gap: 4px clamp(18px, 2.6vw, 44px) } .count.is-big > span:first-child { flex-basis: 100% } .count.is-big b { font-size: clamp(38px, 5vw, 84px); line-height: 1; letter-spacing: -.03em; color: var(--sun); margin-right: .12em }
 .arc { margin: clamp(20px, 3vw, 48px) 0 clamp(48px, 6vw, 96px); overflow: visible; width: 100% }
 .arc text { font: 600 17px Commissioner, sans-serif; fill: #F6E7CC; text-anchor: middle }
 .where { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 6vw; align-items: stretch }
 .addr { font-size: clamp(38px, 4.6vw, 80px); line-height: .95; font-style: normal; margin-bottom: 28px }
-.hours { margin: 32px 0; max-width: 24em } .hours div { display: flex; justify-content: space-between; padding: 7px 0 } .hours .is-today { color: var(--sun); font-weight: 700 } .hours dd { font-variant-numeric: tabular-nums }
+.hours { margin: 32px 0; max-width: 24em } .hours div { display: flex; justify-content: space-between; padding: 7px 0 } .hours .is-today { color: var(--sun); font-weight: 700 } .hours dd { font-variant-numeric: tabular-nums } #holiday { margin-top: 32px } #holiday h3 { font-size: 1em; color: var(--sun) } #holiday .hours { margin: 6px 0 24px } #holiday + .hours { margin-top: 6px }
 .visit .btn { background: var(--sun); color: var(--ink) } .map { min-height: 380px; background: #3A2A1C; border-radius: 14px; overflow: hidden } .map iframe { border: 0; width: 100%; height: 100%; display: block }
 .faq { background: var(--night); color: #F6E7CC; padding: var(--gap) var(--pad); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 6vw }
 .faq h2 { font-size: clamp(44px, 5.6vw, 100px) }
@@ -190,12 +198,13 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
 <main id="main">
   <section class="hero" id="hero" data-bg="#FFC63F">
     <div class="disc" aria-hidden="true"></div>
-    <!-- If the opening time changes, change this headline along with HOURS in the script. -->
-    <h1 class="big" aria-label="The sun comes out at five."><span aria-hidden="true"><i style="--i:0">The sun</i></span><span aria-hidden="true"><i style="--i:1">comes out</i></span><span aria-hidden="true"><i style="--i:2">at five.</i></span></h1>
+    <!-- The script changes "at five" to match HOURS and HOLIDAYS. The words here are the usual ones. -->
+    <h1 class="big" aria-label="The sun comes out at five."><span aria-hidden="true"><i style="--i:0">The sun</i></span><span aria-hidden="true"><i style="--i:1">comes out</i></span><span aria-hidden="true"><i style="--i:2" id="sunup">at five.</i></span></h1>
     <div class="cup"><img src="img/cups/raspberrytwist.webp" width="1100" height="1299" alt="A white paper cup with the gold Ilios sun on it, full of raspberry and vanilla froyo twisted together" fetchpriority="high"></div>
     <div class="hero-foot">
       <p>Ilios is Greek for sun, and it’s organic Greek froyo in Roslyn Village: made in house every day, pulled by you, finished at a bar of fresh fruit and warm pistachio kataifi.</p>
       <div class="row"><a class="btn" href="#flavors">See today’s flavors</a><a class="more" href="#visit" data-status>Open Tuesday to Sunday</a></div>
+      <p class="count" data-count role="timer" hidden></p>
     </div>
   </section>
 
@@ -295,7 +304,8 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
 
   <section class="visit" id="visit" data-bg="#22170F" data-light aria-labelledby="visit-h">
     <h2 class="big now" id="visit-h" data-status>Open Tuesday to Sunday</h2>
-    <svg class="arc" viewBox="0 0 1200 330" role="img" aria-label="The shop’s evening, from opening at 5 pm to closing at 10 pm">
+    <p class="count is-big" data-count role="timer" hidden></p>
+    <svg class="arc" id="arc" viewBox="0 0 1200 330" role="img" aria-label="The shop’s evening, from opening at 5 pm to closing at 10 pm">
       <defs><clipPath id="sky"><rect x="-200" y="-200" width="1600" height="470"/></clipPath></defs>
       <path d="M100 270Q600 -190 1100 270" fill="none" stroke="#F6E7CC" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
       <g clip-path="url(#sky)"><circle id="arcSun" r="62" cx="100" cy="270" fill="#FFC63F"/></g>
@@ -305,6 +315,7 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
       <div>
         <address class="addr">1355 Old Northern Blvd, Roslyn</address>
         <p class="text">The white Victorian with the porch and the slate-grey doors. The playlist is loud and very European summer.</p>
+        <div id="holiday" hidden><h3>Holiday hours</h3><dl class="hours"></dl><h3>Usual hours</h3></div>
         <dl class="hours" id="hours"><div data-day="2"><dt>Tuesday</dt><dd>5 to 10 pm</dd></div><div data-day="3"><dt>Wednesday</dt><dd>5 to 10 pm</dd></div><div data-day="4"><dt>Thursday</dt><dd>5 to 10 pm</dd></div><div data-day="5"><dt>Friday</dt><dd>5 to 10 pm</dd></div><div data-day="6"><dt>Saturday</dt><dd>5 to 10 pm</dd></div><div data-day="0"><dt>Sunday</dt><dd>5 to 10 pm</dd></div><div data-day="1"><dt>Monday</dt><dd>Closed</dd></div></dl>
         <div class="row"><a class="btn" href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">Get directions</a><a class="more" href="https://www.instagram.com/iliosfroyo/" target="_blank" rel="noopener">@iliosfroyo</a></div>
       </div>
@@ -358,21 +369,45 @@ import { layered } from './menu.js';
 
   /* ---- hours + live open/closed, in the shop's own time zone */
   const HOURS = { 0: [17, 22], 1: null, 2: [17, 22], 3: [17, 22], 4: [17, 22], 5: [17, 22], 6: [17, 22] }; // 24h, Sunday = 0
-  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const fmt = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
-  const A = 17, B = 22, at = t => [100 + 1000 * t, 270 - 920 * t * (1 - t)];      // the arc's own curve: 5 pm at the left end, 10 pm at the right
-  $('#ticks').innerHTML = Array.from({ length: B - A + 1 }, (_, i) => `<text x="${100 + 1000 * i / (B - A)}" y="312">${fmt(A + i)}</text>`).join('');
+  /* Days that differ from the usual week: [opens, closes] or null for closed. Past dates drop off by themselves. Google reads the copy in the JSON-LD at the top. */
+  const HOLIDAYS = { '2026-12-24': [12, 17], '2026-12-25': null, '2026-12-26': [15, 22], '2026-12-27': [15, 22] };
+  const NAMES = { '2026-12-25': 'Christmas Day' };
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'noon'];
+  const fmt = h => h === 12 ? 'noon' : (h % 12 || 12) + (h < 12 ? ' am' : ' pm'), span = h => h ? `${h[0] < 12 === h[1] < 12 && h[0] !== 12 ? h[0] % 12 : fmt(h[0])} to ${fmt(h[1])}` : 'Closed';
+  const at = t => [100 + 1000 * t, 270 - 920 * t * (1 - t)];      // the arc's own curve: opening at the left end, closing at the right
+  /* A "wall" time is the clock in New York written as if it were UTC, so days can be added to it safely. */
+  const NY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  const wall = ms => { const p = Object.fromEntries(NY.formatToParts(ms).map(x => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); };
+  const real = w => { let t = w; for (let i = 0; i < 2; i++) t = w - (wall(t) - t); return t; };
+  const HOUR = 36e5, DAY = 24 * HOUR, iso = d => new Date(d).toISOString().slice(0, 10), hoursOn = d => iso(d) in HOLIDAYS ? HOLIDAYS[iso(d)] : HOURS[new Date(d).getUTCDay()];
+  let opens = 0;                                                  // when the doors open next; 0 while they are open
   function status() {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
-    const day = DAYS.indexOf(p.weekday), now = +p.hour + p.minute / 60, h = HOURS[day]; let text, t = -.02;
-    if (h && now >= h[0] && now < h[1]) { text = `Open now, until ${fmt(h[1])}`; t = (now - A) / (B - A); }
-    else if (h && now < h[0]) text = `Opens today at ${fmt(h[0])}`;
-    else { let k = 1; while (!HOURS[(day + k) % 7]) k++; const d = (day + k) % 7; text = `Closed. Back ${k === 1 ? 'tomorrow' : DAYS[d]} at ${fmt(HOURS[d][0])}`; if (h) t = 1.02; }
+    const w = wall(Date.now()), today = w - w % DAY, now = (w - today) / HOUR, h = hoursOn(today); let text, t = -.02, next = today;
+    if (h && now >= h[0] && now < h[1]) { text = `Open now, until ${fmt(h[1])}`; t = (now - h[0]) / (h[1] - h[0]); opens = 0; }
+    else {
+      if (!h || now >= h[1]) { do next += DAY; while (!hoursOn(next)); if (h) t = 1.02; }
+      const n = hoursOn(next)[0]; opens = real(next + n * HOUR);
+      text = next === today ? `Opens today at ${fmt(n)}` : `Closed. Back ${next - today === DAY ? 'tomorrow' : DAYS[new Date(next).getUTCDay()]} at ${fmt(n)}`;
+    }
     $$('[data-status]').forEach(e => e.textContent = text);
+    const [A, B] = t > 1 ? h : hoursOn(next), word = `at ${WORDS[hoursOn(next)[0] % 12 || 12]}.`;
+    if ($('#sunup').textContent !== word) { $('#sunup').textContent = word; $('.hero h1').setAttribute('aria-label', `The sun comes out ${word}`); }
+    $('#ticks').innerHTML = Array.from({ length: B - A + 1 }, (_, i) => `<text x="${100 + 1000 * i / (B - A)}" y="312">${fmt(A + i)}</text>`).join('');
+    $('#arc').setAttribute('aria-label', `The shop’s day, from opening at ${fmt(A)} to closing at ${fmt(B)}`);
     const [x, y] = at(Math.min(1, Math.max(0, t))); $('#arcSun').setAttribute('cx', x); $('#arcSun').setAttribute('cy', t < 0 || t > 1 ? 305 : y);
-    $$('#hours [data-day]').forEach(e => e.classList.toggle('is-today', +e.dataset.day === day));
+    const days = Object.keys(HOLIDAYS).filter(k => k >= iso(today) && Date.parse(k) - today < 14 * DAY), special = days.includes(iso(today)); $('#holiday').hidden = !days.length;
+    $('#holiday dl').innerHTML = days.map(k => { const d = new Date(k); return `<div${k === iso(today) ? ' class="is-today"' : ''}><dt>${NAMES[k] || d.toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })}</dt><dd>${span(HOLIDAYS[k])}</dd></div>`; }).join('');
+    $$('#hours [data-day]').forEach(e => e.classList.toggle('is-today', !special && +e.dataset.day === new Date(today).getUTCDay()));
   }
-  status(); setInterval(status, 60000);
+  /* Counts down to the next opening, then turns into "Open now" on the second. */
+  function tick() {
+    if (opens && Date.now() >= opens) status();
+    const s = Math.ceil((opens - Date.now()) / 1000), d = Math.floor(s / 86400), n = x => String(x).padStart(2, '0');
+    const parts = [[d, 'd'], [n(Math.floor(s / 3600) % 24), 'h'], [n(Math.floor(s / 60) % 60), 'm'], [n(s % 60), 's']].slice(d ? 0 : 1);
+    $$('[data-count]').forEach(e => { e.hidden = !opens; if (opens) e.innerHTML = '<span>Opens in</span>' + parts.map(([v, u]) => `<span><b>${v}</b><i>${u}</i></span>`).join(''); });
+  }
+  status(); tick(); setInterval(tick, 1000); setInterval(() => { status(); tick(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { status(); tick(); } });
   $('[data-year]').textContent = new Date().getFullYear();
 
   /* ---- the bar takes the colour of the section under it, and gets out of the way going down */

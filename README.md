@@ -71,9 +71,9 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
 
 - `site/2/index.html` holds the page, styles and script (no build step, no libraries).
 - **Daily edits** are in the HTML: each flavor is one `<li class="fl">` (`data-key` picks the cup, `data-sky` the colour
-  behind it); add `class="soon"` to a topping that's not out today. Hours live in `HOURS` in the script and in the hours
-  list; the headline says "at five", so change it if opening time changes. The Visit heading and the sun on its arc
-  follow the clock in New York.
+  behind it); add `class="soon"` to a topping that's not out today. Usual hours live in `HOURS` in the script and in the
+  hours list. **Holidays and one-off days** go in `HOLIDAYS` right below it (and in the JSON-LD at the top, for Google); past dates drop off by
+  themselves. The headline ("at five"), the open/closed text, the countdown to the next opening and the sun's arc all follow these and the clock in New York.
 - **Pictures:** `img/cups/` are the path-traced cups from `site/assets/cup/` cut out by their own meshes, all in exactly
   the same place, so revealing one over another reads as a pour. `img/bowls/` are the bar's bowls from
   `site/assets/bowls/`. To rebuild both, serve the site, then `node source/site2/cutouts.mjs DIR` and
