@@ -86,8 +86,7 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
   or with reduced motion, the plain pour runs instead. `source/site2/spin.py` makes its data (`img/cups/spin.*`) from the settled
   swirl, which is not in the repo (see "Things that will bite" in HANDOFF.md).
 - `sun-wide.webp` is `renders/cup-macro.jpg`. The older pictures in `site/2/img/` (all but `og.jpg`) are no longer used.
-- **Before launch:** point the email form at the shop's mailing list (it only confirms on the page for now) and
-  make `og:image` absolute.
+- **Before launch:** make `og:image` absolute.
 
 ## The hero: the pour
 

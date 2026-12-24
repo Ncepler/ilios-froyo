@@ -173,13 +173,11 @@ section, footer { position: relative; scroll-margin-top: 0 }
 @media (max-width: 760px) { .where, .faq { grid-template-columns: 1fr } .arc text { font-size: 38px } }
 
 /* ---- and up again */
-footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: clip; isolation: isolate }
-.news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 6vw; align-items: end } .news h2 { font-size: clamp(36px, 11.4vw, 48px) } @media (min-width: 761px) { .news h2 { font-size: clamp(44px, 5.6vw, 100px) } }
-.field { display: flex; gap: 8px; margin-top: 18px } .field input { flex: 1; min-width: 0; min-height: 52px; font-size: max(16px, 1em); border: 2px solid var(--ink); background: transparent; border-radius: 999px; padding: 0 22px } .field input::placeholder { color: var(--ink); opacity: .65 } .field .btn { min-width: 96px } .msg { min-height: 1.5em; margin-top: 10px; font-weight: 600 }
-.foot { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: clamp(64px, 8vw, 130px); font-weight: 600 } .foot span:last-child { margin-left: auto } .foot-links + .foot { margin-top: 14px }
+footer { background: var(--sun); padding: clamp(48px, 6vw, 96px) var(--pad) 0; overflow: clip; isolation: isolate }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 40px; font-weight: 600 } .foot span:last-child { margin-left: auto } .foot-links + .foot { margin-top: 14px }
 .set { position: relative; margin-top: 24px; height: 27vw; overflow: clip } .set::before { content: ''; position: absolute; z-index: -1; width: 58vw; aspect-ratio: 1; border-radius: 50%; background: var(--disc); left: 21vw; top: 0 }
 .set b { position: absolute; left: 0; right: 0; bottom: -.13em; text-align: center; font-size: 34vw; line-height: .8; letter-spacing: -.05em; font-weight: 800; font-variation-settings: 'FLAR' 100, 'VOLM' 100 }
-@media (max-width: 760px) { .news { grid-template-columns: minmax(0, 1fr) } .foot span:last-child { margin-left: 0 } }
+@media (max-width: 760px) { .foot span:last-child { margin-left: 0 } }
 
 @media (prefers-reduced-motion: no-preference) {
   .js .bowls li, .js .pans li { transition: transform .7s var(--out), opacity .4s ease; transition-delay: calc(var(--i, 0) * 55ms) }
@@ -337,12 +335,6 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
 </main>
 
 <footer data-bg="#FFC63F">
-  <div class="news">
-    <h2 class="big">New flavors, once a month.</h2>
-    <!-- DEPLOY STEP: point this form at the shop's mailing list (Mailchimp, Klaviyo, etc.). Until then it only confirms on the page. -->
-    <form id="news" novalidate><label for="email">We’ll email you when the machines change, and that’s all.</label>
-      <div class="field"><input id="email" name="email" type="email" autocomplete="email" placeholder="you@email.com" required><button class="btn" type="submit">Join</button></div><p class="msg" id="msg" aria-live="polite"></p></form>
-  </div>
   <nav class="foot foot-links" aria-label="Footer"><a href="#flavors">Flavors</a><a href="#toppings">Toppings</a><a href="#story">Our story</a><a href="#faq">Questions</a><a href="#visit">Visit</a></nav>
   <div class="foot"><a href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">1355 Old Northern Blvd, Roslyn, NY 11576</a><a href="https://www.instagram.com/iliosfroyo/" target="_blank" rel="noopener">@iliosfroyo</a><span>© <span data-year>2026</span> Ilios Froyo</span></div>
   <div class="set" aria-hidden="true"><b>Ilios</b></div>
@@ -466,12 +458,6 @@ import { layered } from './menu.js';
     const io = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => { e.target.style.setProperty('--i', i); e.target.classList.remove('is-off'); io.unobserve(e.target); }), { rootMargin: '0px 0px -6% 0px' });
     $$('.bowls li, .pans li').forEach(l => { if (l.getBoundingClientRect().top > innerHeight) { l.classList.add('is-off'); io.observe(l); } });
   }
-
-  /* ---- newsletter: front-end only until it's wired to a list */
-  const form = $('#news'), msg = $('#msg'), email = $('#email');
-  form.addEventListener('submit', e => { e.preventDefault(); const ok = email.checkValidity(); email.setAttribute('aria-invalid', !ok);
-    if (!ok) { msg.textContent = 'That email doesn’t look right. Check it and try again.'; email.focus(); return; }
-    $('button', form).textContent = 'Joined'; $('button', form).disabled = true; msg.textContent = 'You’re on the list. See you after five.'; });
 })();
 </script>
 </body>
