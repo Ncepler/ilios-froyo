@@ -43,6 +43,8 @@
   "sameAs": ["https://www.instagram.com/iliosfroyo/"]
 }
 </script>
+<link rel="stylesheet" href="menu.css">
+<link rel="modulepreload" href="menu.js">
 <style>
 /* The page is one evening at the shop: golden hour at the top (open at five), night at Visit (ten), and the sun again in the footer. */
 :root {
@@ -70,24 +72,9 @@ section, footer { position: relative; scroll-margin-top: 0 }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 999px; background: var(--ink); color: var(--milk); font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform .16s var(--out), background-color .2s ease }
 .btn:active { transform: scale(.97) }
 .more { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center }
-@media (hover: hover) and (pointer: fine) { .btn:hover { background: #4A2E14 } a.more:hover, .nav a:not(.btn):hover { text-decoration: underline } }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background: #4A2E14 } }
 
-/* ---- nav: wears the colour of whatever section is under it; slips away going down, returns going up */
-.nav { position: fixed; z-index: 40; inset: 0 0 auto; display: flex; align-items: center; gap: clamp(18px, 2.4vw, 40px); padding: 12px var(--pad); padding-top: max(12px, env(safe-area-inset-top)); color: var(--nav-ink, var(--ink)); transition: transform .3s var(--out), color .3s ease }
-.nav::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--nav-bg, var(--sun)); opacity: 0; transition: opacity .2s ease, background-color .3s ease }
-.nav.is-stuck::before { opacity: 1 } .nav.is-away { transform: translateY(-101%) } .nav:focus-within { transform: none }
-.nav a:not(.btn) { text-decoration: none; font-weight: 600; padding: 10px 0 }
-.nav .word { font-size: 30px; line-height: 1; margin-right: auto; display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.03em }
-.word svg { width: 34px; height: 34px }
-.nav .btn { min-height: 44px; padding: 0 20px; background: var(--nav-ink, var(--ink)); color: var(--nav-bg, var(--sun)) }
-.menu { display: none; min-height: 44px; font-weight: 600; padding: 0 4px }
-@media (max-width: 760px) {
-  .menu { display: block; position: relative; z-index: 2 } .nav .word { position: relative; z-index: 2 }
-  .links { position: fixed; inset: 0; height: 100dvh; background: var(--sun); color: var(--ink); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; padding: 80px var(--pad) 32px; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s }
-  .nav .links a:not(.btn) { font-size: 15vw; line-height: 1; font-weight: 800; letter-spacing: -.045em; font-variation-settings: 'FLAR' 100, 'VOLM' 100; padding: 6px 0 } .links .btn { margin-top: 28px; min-height: 52px; background: var(--ink); color: var(--milk) }
-  .menu-open .links { visibility: visible; opacity: 1; transition-delay: 0s } .menu-open .nav { transform: none; color: var(--ink) } .menu-open { overflow: hidden }
-}
-@media (min-width: 761px) { .links { display: flex; align-items: center; gap: inherit } }
+.plain-nav { position: absolute; z-index: 5; inset: 0 0 auto; padding: 20px var(--pad); display: flex; gap: 24px; font-weight: 600 }     /* only without scripts */
 
 /* ---- golden hour */
 .hero { min-height: max(620px, 100svh); background: var(--sun); overflow: clip; display: grid; align-content: end; padding: 96px var(--pad) clamp(28px, 4vw, 56px); isolation: isolate }
@@ -181,7 +168,7 @@ section, footer { position: relative; scroll-margin-top: 0 }
 footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: clip; isolation: isolate }
 .news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 6vw; align-items: end } .news h2 { font-size: clamp(36px, 11.4vw, 48px) } @media (min-width: 761px) { .news h2 { font-size: clamp(44px, 5.6vw, 100px) } }
 .field { display: flex; gap: 8px; margin-top: 18px } .field input { flex: 1; min-width: 0; min-height: 52px; font-size: max(16px, 1em); border: 2px solid var(--ink); background: transparent; border-radius: 999px; padding: 0 22px } .field input::placeholder { color: var(--ink); opacity: .65 } .field .btn { min-width: 96px } .msg { min-height: 1.5em; margin-top: 10px; font-weight: 600 }
-.foot { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: clamp(64px, 8vw, 130px); font-weight: 600 } .foot span:last-child { margin-left: auto }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: clamp(64px, 8vw, 130px); font-weight: 600 } .foot span:last-child { margin-left: auto } .foot-links + .foot { margin-top: 14px }
 .set { position: relative; margin-top: 24px; height: 27vw; overflow: clip } .set::before { content: ''; position: absolute; z-index: -1; width: 58vw; aspect-ratio: 1; border-radius: 50%; background: var(--disc); left: 21vw; top: 0 }
 .set b { position: absolute; left: 0; right: 0; bottom: -.13em; text-align: center; font-size: 34vw; line-height: .8; letter-spacing: -.05em; font-weight: 800; font-variation-settings: 'FLAR' 100, 'VOLM' 100 }
 @media (max-width: 760px) { .news { grid-template-columns: minmax(0, 1fr) } .foot span:last-child { margin-left: 0 } }
@@ -195,12 +182,11 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav" id="nav">
-  <a class="word" href="#hero" aria-label="Ilios Froyo, back to top"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="11" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M32 2v12M32 50v12M2 32h12M50 32h12M10.8 10.8l8.5 8.5M44.7 44.7l8.5 8.5M53.2 10.8l-8.5 8.5M19.3 44.7l-8.5 8.5"/><path d="M43.5 4.3l-4.2 10.6M24.7 49.1l-4.2 10.6M59.7 20.5l-10.6 4.2M14.9 39.5L4.3 43.7M59.7 43.5l-10.6-4.2M14.9 24.5L4.3 20.3M43.5 59.7l-4.2-10.6M24.7 14.9L20.5 4.3" stroke-width="1.1"/></g></svg>Ilios</a>
-  <nav class="links" id="links" aria-label="Primary"><a href="#flavors">Flavors</a><a href="#toppings">Toppings</a><a href="#visit">Visit</a><a class="btn" href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">Directions</a></nav>
-  <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="links">Menu</button>
-</header>
+<header id="top"></header>                              <!-- the menu goes in here; its links are in the script, and in the footer -->
+<noscript><nav class="plain-nav"><a href="#flavors">Flavors</a><a href="#toppings">Toppings</a><a href="#visit">Visit</a></nav></noscript>
+<template id="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="11" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M32 2v12M32 50v12M2 32h12M50 32h12M10.8 10.8l8.5 8.5M44.7 44.7l8.5 8.5M53.2 10.8l-8.5 8.5M19.3 44.7l-8.5 8.5"/><path d="M43.5 4.3l-4.2 10.6M24.7 49.1l-4.2 10.6M59.7 20.5l-10.6 4.2M14.9 39.5L4.3 43.7M59.7 43.5l-10.6-4.2M14.9 24.5L4.3 20.3M43.5 59.7l-4.2-10.6M24.7 14.9L20.5 4.3" stroke-width="1.1"/></g></svg></template>
 
+<div id="site">
 <main id="main">
   <section class="hero" id="hero" data-bg="#FFC63F">
     <div class="disc" aria-hidden="true"></div>
@@ -346,14 +332,29 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
     <form id="news" novalidate><label for="email">We’ll email you when the machines change, and that’s all.</label>
       <div class="field"><input id="email" name="email" type="email" autocomplete="email" placeholder="you@email.com" required><button class="btn" type="submit">Join</button></div><p class="msg" id="msg" aria-live="polite"></p></form>
   </div>
+  <nav class="foot foot-links" aria-label="Footer"><a href="#flavors">Flavors</a><a href="#toppings">Toppings</a><a href="#story">Our story</a><a href="#faq">Questions</a><a href="#visit">Visit</a></nav>
   <div class="foot"><a href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">1355 Old Northern Blvd, Roslyn, NY 11576</a><a href="https://www.instagram.com/iliosfroyo/" target="_blank" rel="noopener">@iliosfroyo</a><span>© <span data-year>2026</span> Ilios Froyo</span></div>
   <div class="set" aria-hidden="true"><b>Ilios</b></div>
 </footer>
+</div>
 
-<script>
+<script type="module">
+import { layered } from './menu.js';
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), OUT = 'cubic-bezier(.23,1,.32,1)', INOUT = 'cubic-bezier(.77,0,.175,1)';
+
+  /* ---- the menu: sheets fall in the page's own colours, golden hour to night. The last colour is theme.paper. */
+  const MAPS = 'https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576';
+  const menu = layered({
+    page: $('#site'), mount: $('#top'), brand: 'Ilios', home: '#hero', mark: $('#mark').content.firstElementChild,
+    layers: ['#FFE59A', '#F7B9A0', '#F0A030', '#454D1C'], theme: { paper: '#22170F', ink: '#FFC63F', scrim: 'rgb(34 23 15 / .6)', z: 40 },
+    links: [{ label: 'Flavors', href: '#flavors' }, { label: 'Toppings', href: '#toppings' }, { label: 'Our story', href: '#story' }, { label: 'Questions', href: '#faq' }, { label: 'Visit', href: '#visit' }],
+    small: [{ label: 'Open Tuesday to Sunday', href: '#visit' }, { label: '1355 Old Northern Blvd, Roslyn', href: MAPS, target: '_blank' }, { label: '@iliosfroyo', href: 'https://www.instagram.com/iliosfroyo/', target: '_blank' }],
+    cta: { label: 'Directions', href: MAPS, target: '_blank' },
+    onToggle: open => { theme.content = open ? '#22170F' : nav.style.getPropertyValue('--nav-bg'); },
+  });
+  $('.mn-small a').dataset.status = '';
 
   /* ---- hours + live open/closed, in the shop's own time zone */
   const HOURS = { 0: [17, 22], 1: null, 2: [17, 22], 3: [17, 22], 4: [17, 22], 5: [17, 22], 6: [17, 22] }; // 24h, Sunday = 0
@@ -374,26 +375,21 @@ footer { background: var(--sun); padding: var(--gap) var(--pad) 0; overflow: cli
   status(); setInterval(status, 60000);
   $('[data-year]').textContent = new Date().getFullYear();
 
-  /* ---- nav */
-  const nav = $('#nav'), root = document.documentElement, zones = $$('[data-bg]'), theme = $('meta[name=theme-color]'); let last = 0, busy = false;
+  /* ---- the bar takes the colour of the section under it, and gets out of the way going down */
+  const nav = $('.mn-bar'), zones = $$('[data-bg]'), theme = $('meta[name=theme-color]'); let last = 0, busy = false;
   function onScroll() {
     busy = false; const y = scrollY;
     if (Math.abs(y - last) > 6 || y < 40) { nav.classList.toggle('is-away', y > last && y > 200); last = y; }
     nav.classList.toggle('is-stuck', y > 40);
     let z = zones[0]; for (const s of zones) if (s.getBoundingClientRect().top <= 30) z = s;
-    nav.style.setProperty('--nav-bg', z.dataset.bg); nav.style.setProperty('--nav-ink', 'light' in z.dataset ? '#F6E7CC' : '#2C1A0B'); theme.content = z.dataset.bg;
+    nav.style.setProperty('--nav-bg', z.dataset.bg); nav.style.setProperty('--nav-ink', 'light' in z.dataset ? '#F6E7CC' : '#2C1A0B'); if (!menu.isOpen) theme.content = z.dataset.bg;
   }
   addEventListener('scroll', () => { if (!busy) { busy = true; requestAnimationFrame(onScroll); } }, { passive: true }); onScroll();
-  const menu = $('#menu'), setMenu = on => { root.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', on); menu.textContent = on ? 'Close' : 'Menu'; $$('main, footer').forEach(e => e.inert = on); };
-  menu.addEventListener('click', () => setMenu(!root.classList.contains('menu-open')));
-  $$('a', nav).forEach(a => a.addEventListener('click', () => setMenu(false)));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('menu-open')) { setMenu(false); menu.focus(); } });
-  matchMedia('(min-width: 761px)').addEventListener('change', () => setMenu(false));
 
   /* ---- flavors: every picture is the same cup, so revealing the new one from the bottom up reads as a pour.
           The colour spreads out from the cup, and the cup turns once (spin.js); all three finish together.
           Fast clicking just stacks another pour on top and keeps the cup turning. */
-  const pull = $('.pull'), cup = $('#cup'), list = $$('.fl'), src = k => `img/cups/${k}.webp`; TIME = 900; let on = $('.fl.is-on'), turn = 0, spin = null, shown = on.dataset.key;
+  const pull = $('.pull'), cup = $('#cup'), list = $$('.fl'), src = k => `img/cups/${k}.webp`, TIME = 900; let on = $('.fl.is-on'), turn = 0, spin = null, shown = on.dataset.key;
   const warmUp = new IntersectionObserver(e => { if (e[0].isIntersecting) { list.forEach(l => new Image().src = src(l.dataset.key)); warmUp.disconnect(); if (!calm.matches) import('./spin.js').then(m => m.load(cup, list.map(l => l.dataset.key))).then(s => { spin = s; }).catch(() => {}); } }, { rootMargin: '600px' }); warmUp.observe(pull);
   // cubic-bezier(.77,0,.175,1) as a function, so the pour climbs exactly as it does without the spin
   const inout = x => { let a = 0, b = 1; for (let i = 0; i < 22; i++) { const t = (a + b) / 2; 3 * (1 - t) ** 2 * t * .77 + 3 * (1 - t) * t * t * .175 + t ** 3 < x ? a = t : b = t; } return 3 * (1 - a) * a * a + a ** 3; };

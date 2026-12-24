@@ -78,6 +78,9 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
   the same place, so revealing one over another reads as a pour. `img/bowls/` are the bar's bowls from
   `site/assets/bowls/`. To rebuild both, serve the site, then `node source/site2/cutouts.mjs DIR` and
   `python3 source/site2/pack.py DIR`.
+- **The menu:** `site/2/menu.js` and `menu.css`, the layered drawer from the menu-navigations set: sheets of colour fall from the top,
+  golden hour to night. Links and sheet colours are in `index.html` at `layered(`; the same links are in the footer. `index.html`'s script is a
+  module, so undeclared variables are errors.
 - **The turn:** picking a flavor pours it in while the cup makes one full turn and the colour spreads, all in `TIME` (900 ms).
   `site/2/spin.js` draws the real swirl and cup only during the turn, and matches the still picture at both ends. Without WebGL,
   or with reduced motion, the plain pour runs instead. `source/site2/spin.py` makes its data (`img/cups/spin.*`) from the settled
