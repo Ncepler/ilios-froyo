@@ -7,8 +7,8 @@ really like is in [docs/ILIOS-FIELD-NOTES.md](docs/ILIOS-FIELD-NOTES.md). Last u
 
 The owner's verdict on the current version: "looks great for now". There is no task in progress.
 
-**Pushing to `main` publishes the site** (`.github/workflows/static.yml` puts `site/` on GitHub Pages). `main` was last updated to
-commit `1874d19`, and that deploy succeeded. Work happens on `claude/ilios-froyo-physics-tg8ol2`; push to `main` only when asked.
+**Pushing to `main` publishes the site** (`.github/workflows/static.yml` puts `site/` on GitHub Pages). `main` was last updated
+on 24 December with the new `/2/`; the Halloween page was deleted then, at the owner's request. Work happens on `claude/ilios-froyo-physics-tg8ol2`; push to `main` only when asked.
 
 | Piece | Where | State |
 |---|---|---|
@@ -17,7 +17,7 @@ commit `1874d19`, and that deploy succeeded. Work happens on `claude/ilios-froyo
 | Cup and froyo at the bar | `source/cup/`, `site/cup-photo.js` | redone, six flavours |
 | The pour in the hero | `source/pour/`, `site/pour-lay.js`, `site/pour-light.js` | redone |
 | Spoons, tongs, scoops | `site/utensils.js` | redone |
-| Second page, `/2/` | `site/2/index.html`, `source/site2/` | redesigned 24 December; waiting for the owner's verdict, not on `main` |
+| Second page, `/2/` | `site/2/index.html`, `source/site2/` | redesigned and published 24 December |
 
 ## Open items
 
@@ -31,7 +31,6 @@ None of these has been asked for yet; the owner said "not now" to the first.
 4. The raspberry ladle is steel. The field notes only say "ladle"; the owner has not confirmed it.
 5. The hero's cup and machine are still lit the older, flatter way, which shows more next to the new froyo.
 6. The still has no figs, granola or honey on it; mentioned, never requested.
-7. `/2/halloween/` still has the first design of `/2/`.
 
 "Before this goes to the client" in the README also still applies (flavour list, real logo file).
 

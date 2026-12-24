@@ -78,25 +78,9 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
   the same place, so revealing one over another reads as a pour. `img/bowls/` are the bar's bowls from
   `site/assets/bowls/`. To rebuild both, serve the site, then `node source/site2/cutouts.mjs DIR` and
   `python3 source/site2/pack.py DIR`.
-- The older pictures in `site/2/img/` are no longer on this page, but `source/dev/halloween_img.py` grades the Halloween
-  photos from them, so keep them. `sun-wide.webp` is `renders/cup-macro.jpg`.
+- `sun-wide.webp` is `renders/cup-macro.jpg`. The older pictures in `site/2/img/` (all but `og.jpg`) are no longer used.
 - **Before launch:** point the email form at the shop's mailing list (it only confirms on the page for now) and
   make `og:image` absolute.
-
-### Halloween: `site/2/halloween/`
-
-The first version of `/2/` after dark, served at `/2/halloween/`: every section, the toppings filter, the live open/closed
-status and the email form carry over, in a plum-black room with a pumpkin glow. Kept deliberately light: the line
-sun still turns behind the hero arch (in candlelight) under a full moon, the olive branch stays (moonlit), one bat
-crosses now and then, the sun mark is a jack-o'-lantern sun, the kicker rules are candy corn, and the "on the
-machines tonight" line counts the nights to Halloween. The flavors keep their real names except Ghost Tart; the
-warm station is "the cauldron", and there's a costume question in the FAQ. Animation stops under reduced motion.
-
-- `site/2/halloween/index.html` began as a copy of the first `site/2/index.html`, with its own tokens, copy and decorations; daily
-  edits work the same way. It links back to `/2/` from the footer.
-- The photos are night grades of `site/2/img/`, with small ghost faces on the white swirls:
-  `python3 source/dev/halloween_img.py` rebuilds them into `site/2/halloween/img/`. `lounge.svg` (moon, cobweb,
-  jack-o'-lanterns) and `cauldron.svg` (the skillet's kataifi in an iron pot, bubbling) are illustrations there.
 
 ## The hero: the pour
 
