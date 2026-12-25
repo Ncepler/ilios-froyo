@@ -6,10 +6,10 @@ really like is in [docs/ILIOS-FIELD-NOTES.md](docs/ILIOS-FIELD-NOTES.md). Last u
 ## State
 
 On 25 December the main page was revamped (information sections, real logo and pictures) and the story section of `/2/` rebuilt around the
-shop's own look. Both are on the work branch, waiting for the owner to look before publishing.
+shop's own look. Both were published the same day.
 
 **Pushing to `main` publishes the site** (`.github/workflows/static.yml` puts `site/` on GitHub Pages). `main` was last updated
-on 24 December with the new `/2/`; the Halloween page was deleted then, at the owner's request. Work happens on `claude/ilios-froyo-physics-tg8ol2`; push to `main` only when asked.
+on 25 December with both pages; the Halloween page was deleted then, at the owner's request. Work happens on `claude/ilios-froyo-physics-tg8ol2`; push to `main` only when asked.
 
 | Piece | Where | State |
 |---|---|---|
