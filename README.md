@@ -71,8 +71,8 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
 
 - `site/2/index.html` holds the page, styles and script (no build step, no libraries).
 - **Daily edits** are in the HTML: each flavor is one `<li class="fl">` (`data-key` picks the cup, `data-sky` the colour
-  behind it); add `class="soon"` to a topping that's not out today. Usual hours live in `HOURS` in the script and in the
-  hours list. **Holidays and one-off days** go in `HOLIDAYS` right below it (and in the JSON-LD at the top, for Google); past dates drop off by
+  behind it); add `class="soon"` to a topping that's not out today. Usual hours live in `HOURS` in `site/hours.js` (shared with the main page) and in the
+  hours list on each page. **Holidays and one-off days** go in `HOLIDAYS` right below it (and in the JSON-LD at the top of both pages, for Google); past dates drop off by
   themselves. The headline ("at five"), the open/closed text, the countdown to the next opening and the sun's arc all follow these and the clock in New York.
 - **Pictures:** `img/cups/` are the path-traced cups from `site/assets/cup/` cut out by their own meshes, all in exactly
   the same place, so revealing one over another reads as a pour. `img/bowls/` are the bar's bowls from
@@ -85,8 +85,7 @@ Pull (flavors), Top (toppings), Weigh. One typeface, Commissioner, a flared Gree
   `site/2/spin.js` draws the real swirl and cup only during the turn, and matches the still picture at both ends. Without WebGL,
   or with reduced motion, the plain pour runs instead. `source/site2/spin.py` makes its data (`img/cups/spin.*`) from the settled
   swirl, which is not in the repo (see "Things that will bite" in HANDOFF.md).
-- `mosaic.webp`, in the story section, is the shop's real logo sun laid in tile (`source/site2/mosaic.py`, from a screenshot of their Instagram
-  profile photo that is not in the repo). The quote beside it is from their 31 July post. `og.jpg` is a shot of the hero.
+- **Our story** uses the shop's own Instagram pictures and logo, `site/assets/shop/` (see "The shop's pictures" below). `og.jpg` is a shot of the hero.
 - The other loose pictures in `site/2/img/` are from the first design and no longer used; the suns in them are not the shop's logo.
 - **Before launch:** make `og:image` absolute.
 
@@ -213,8 +212,14 @@ you are.
 
 ## Everything else on the page
 
-The name story (Ilios is Greek for sun), the flavors on the machine signs (including the rotating flavor), and the
-visit card with the address, hours (Tuesday to Sunday, 5 to 10 pm), directions and Instagram.
+Under the bar: the warm toppings and the whole bar as a list, a flavor picker ("Pour this one" goes back to the machine with that flavor),
+our story, whether the shop is open with a countdown and hours, questions, and the footer. All of it is `site/page.js`, which works without
+WebGL. Open/closed, the countdown and the holiday hours come from `site/hours.js`, shared with `/2/`.
+
+**The shop's pictures** (`site/assets/shop/`): the logo and four Instagram posts, cut out of screenshots by `source/shop/pictures.py` (the
+screenshots are not in the repo). `logo.webp` is also the sun on the wall, on the machine's sign and behind the register (`wallLogo` and
+`setSign` in `main.js`), in place of the models' redrawn suns, whose rays were wavy. Ask the shop for the original files and for its
+permission before launch: the ruins and palm pictures may be stock or someone else's work.
 
 - Rendered live in WebGL (three.js r169, vendored in `site/vendor/three`, MIT). No video files.
 - Scroll is eased (frame-rate independent) and the render loop rests once it catches up.

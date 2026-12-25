@@ -1,11 +1,12 @@
 # Handoff
 
 Where the project stands, for whoever picks it up next. How everything works is in [README.md](README.md); what the shop is
-really like is in [docs/ILIOS-FIELD-NOTES.md](docs/ILIOS-FIELD-NOTES.md). Last updated 24 December 2026.
+really like is in [docs/ILIOS-FIELD-NOTES.md](docs/ILIOS-FIELD-NOTES.md). Last updated 25 December 2026.
 
 ## State
 
-The owner's verdict on the current version: "looks great for now". There is no task in progress.
+On 25 December the main page was revamped (information sections, real logo and pictures) and the story section of `/2/` rebuilt around the
+shop's own look. Both are on the work branch, waiting for the owner to look before publishing.
 
 **Pushing to `main` publishes the site** (`.github/workflows/static.yml` puts `site/` on GitHub Pages). `main` was last updated
 on 24 December with the new `/2/`; the Halloween page was deleted then, at the owner's request. Work happens on `claude/ilios-froyo-physics-tg8ol2`; push to `main` only when asked.

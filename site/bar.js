@@ -1381,6 +1381,10 @@ function buildRoom(scene, M, LEN, W0, afterPans, X_REG, roomScene) {
     for (const s of [sun, t0, t1]) if (s) { const c = s.clone(); grp.add(c); }
     // the room puts them at x 0.86, y ~1.08, z 0.3: bring them to the wall behind the register
     grp.position.set(X_REG - 0.1 - 0.86, -0.36, -1.285 - 0.3 + 0.012);
+    if (sun && sun.userData.logo) {        // the shop's real logo is taller than the old sun: a little smaller, on the clear wall between the shelf and the till
+      const k = 0.7, p = sun.position; grp.scale.setScalar(k);
+      grp.position.set(X_REG - 0.74 - p.x * k, 0.285 - p.y * k, -1.257 - p.z * k);
+    }
     scene.add(grp);
   }
 }

@@ -4,16 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ilios Froyo, Roslyn NY</title>
-<meta name="description" content="Organic Greek frozen yogurt, swirled to order at 1355 Old Northern Blvd, Roslyn, NY.">
+<meta name="description" content="Organic Greek froyo made in house every day from Greek yogurt and kefir. Six flavors, a bar of 33 toppings and warm pistachio kataifi. 1355 Old Northern Blvd, Roslyn, NY.">
 <meta name="theme-color" content="#d3c9b9">
 <!-- DEPLOY STEP: set og:url and og:image to absolute URLs once the site has its live address. -->
 <meta property="og:title" content="Ilios Froyo, Roslyn NY">
 <meta property="og:description" content="Organic froyo, pulled fresh in Roslyn.">
 <meta property="og:image" content="assets/img/cup-hero.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%23b48a44'%3E%3Ccircle cx='32' cy='32' r='13'/%3E%3Cg id='r'%3E%3Cpath d='M30 4h4l-2 13z'/%3E%3C/g%3E%3Cuse href='%23r' transform='rotate(30 32 32)'/%3E%3Cuse href='%23r' transform='rotate(60 32 32)'/%3E%3Cuse href='%23r' transform='rotate(90 32 32)'/%3E%3Cuse href='%23r' transform='rotate(120 32 32)'/%3E%3Cuse href='%23r' transform='rotate(150 32 32)'/%3E%3Cuse href='%23r' transform='rotate(180 32 32)'/%3E%3Cuse href='%23r' transform='rotate(210 32 32)'/%3E%3Cuse href='%23r' transform='rotate(240 32 32)'/%3E%3Cuse href='%23r' transform='rotate(270 32 32)'/%3E%3Cuse href='%23r' transform='rotate(300 32 32)'/%3E%3Cuse href='%23r' transform='rotate(330 32 32)'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='%23C98A2B'%3E%3Ccircle cx='32' cy='32' r='14'/%3E%3Cpath d='M29.9 16.6L32.0 1.0L34.1 16.6ZM36.7 17.2L45.5 4.1L40.6 19.1ZM42.7 20.7L56.2 12.7L45.3 24.1ZM46.5 26.5L62.2 25.1L47.4 30.7ZM47.4 33.3L62.2 38.9L46.5 37.5ZM45.3 39.9L56.2 51.3L42.7 43.3ZM40.6 44.9L45.5 59.9L36.7 46.8ZM34.1 47.4L32.0 63.0L29.9 47.4ZM27.3 46.8L18.5 59.9L23.4 44.9ZM21.3 43.3L7.8 51.3L18.7 39.9ZM17.5 37.5L1.8 38.9L16.6 33.3ZM16.6 30.7L1.8 25.1L17.5 26.5ZM18.7 24.1L7.8 12.7L21.3 20.7ZM23.4 19.1L18.5 4.1L27.3 17.2Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "IceCreamShop",
+  "name": "Ilios Froyo",
+  "description": "Organic Greek frozen yogurt made in house daily, with a topping bar of fresh fruit and warm pistachio kataifi.",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "1355 Old Northern Blvd",
+    "addressLocality": "Roslyn",
+    "addressRegion": "NY",
+    "postalCode": "11576",
+    "addressCountry": "US"
+  },
+  "openingHoursSpecification": [{
+    "@type": "OpeningHoursSpecification",
+    "dayOfWeek": ["Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+    "opens": "17:00",
+    "closes": "22:00"
+  }],
+  "specialOpeningHoursSpecification": [
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-24", "validThrough": "2026-12-24", "opens": "12:00", "closes": "17:00" },
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-25", "validThrough": "2026-12-25", "opens": "00:00", "closes": "00:00" },
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-26", "validThrough": "2026-12-26", "opens": "15:00", "closes": "22:00" },
+    { "@type": "OpeningHoursSpecification", "validFrom": "2026-12-27", "validThrough": "2026-12-27", "opens": "15:00", "closes": "22:00" }
+  ],
+  "servesCuisine": ["Frozen yogurt", "Greek"],
+  "sameAs": ["https://www.instagram.com/iliosfroyo/"]
+}
+</script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <script type="importmap">
 { "imports": {
@@ -62,7 +92,8 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
 .nav.solid::before{opacity:1}
 .nav>*{position:relative}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 24px/1 var(--display);letter-spacing:.18em}
-.brand svg{width:26px;height:26px}
+.brand img{width:30px;height:30px}
+.nav-menu{display:none}
 .nav-links{display:flex;gap:6px}
 .nav-links a{font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:10px 12px;border-radius:999px;
   transition:background .3s var(--ease-out)}
@@ -122,7 +153,7 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
 .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
 .right .btns{justify-content:flex-end}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;
-  font:500 15px/1 var(--body);text-decoration:none;border:1px solid var(--ink);transition:background .35s var(--ease-out),color .35s var(--ease-out),transform .35s var(--ease-out)}
+  font:500 15px/1 var(--body);color:inherit;background:none;cursor:pointer;text-decoration:none;border:1px solid var(--ink);transition:background .35s var(--ease-out),color .35s var(--ease-out),transform .35s var(--ease-out)}
 .btn.solid{background:var(--ink);color:var(--cream)}
 .btn.solid:hover{background:#3b3228;transform:translateY(-1px)}
 .btn.ghost:hover{background:rgba(40,34,27,.08)}
@@ -149,20 +180,28 @@ main{position:relative;z-index:1}
 section.s{position:relative;padding:clamp(96px,14vw,180px) var(--gutter)}
 .kicker{font:400 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:12px}
 .kicker::before{content:"";width:28px;height:1px;background:var(--gold)}
-.big{font:400 clamp(44px,6.4vw,104px)/.95 var(--display);margin:22px 0 0}
+.big{font:400 clamp(44px,6.4vw,104px)/.95 var(--display);margin:22px 0 0;text-wrap:balance}
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease-out),transform .9s var(--ease-out)}
 .in .reveal,.reveal.in{opacity:1;transform:none}
 .in .reveal:nth-child(2){transition-delay:.09s}.in .reveal:nth-child(3){transition-delay:.18s}.in .reveal:nth-child(4){transition-delay:.27s}
 .settled .reveal:nth-child(n){transition-delay:0s}
 
-/* sun: split layout, macro image bleeding off the edge */
-.sun{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,96px);align-items:center;background:var(--cream)}
+/* our story: the shop's own pictures and logo on pale stone */
+.sun{background:#f4efe4;padding-top:0!important;padding-right:0!important;overflow:clip}
+.sun-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.sun-top>div{padding-top:clamp(80px,9vw,140px)}
+.sun-logo{width:clamp(120px,11vw,170px)}
 .sun p{font-size:clamp(17px,1.4vw,20px);color:var(--ink-2);max-width:38ch;margin-top:26px}
-.sun .greek{font:400 clamp(64px,9vw,150px)/1 var(--display);color:var(--gold);margin-top:34px;letter-spacing:.02em}
-.sun .greek small{display:block;font:400 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);margin-top:12px}
-.sun figure{margin-right:calc(var(--gutter) * -1);border-radius:20px 0 0 20px;overflow:hidden;aspect-ratio:16/10;background:#e9e0cc}
-.sun figure img{width:100%;height:100%;object-fit:cover;transform:scale(1.04);transition:transform 1.6s var(--ease-out)}
-.sun.in figure img{transform:none}
+.sun .greek{font:400 clamp(56px,7vw,116px)/1 var(--display);color:var(--gold);margin-top:34px;letter-spacing:.02em}
+.sun .greek small{display:block;font:400 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);margin-top:14px}
+.sun figure{overflow:hidden}
+.sun figure img{width:100%;height:100%;object-fit:cover}
+.sun-top figure{aspect-ratio:4/5.2;max-height:1000px}
+.sun-low{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(32px,7vw,120px);align-items:end;margin-top:clamp(72px,9vw,150px);padding-right:var(--gutter)}
+.sun blockquote{font:400 clamp(36px,4.7vw,80px)/1.04 var(--display);text-wrap:balance}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .sun figure img{animation:drift-in linear both;animation-timeline:view()}
+  @keyframes drift-in{from{transform:scale(1.12) translateY(-4%)}to{transform:scale(1.12) translateY(4%)}}}}
 
 /* the topping bar: a sticky 3D counter you slide your cup along */
 .bar{position:relative;z-index:1;height:900vh;background:#d8cfc0}
@@ -228,36 +267,94 @@ section.s{position:relative;padding:clamp(96px,14vw,180px) var(--gutter)}
 .bar-list ul{list-style:none;margin-top:8px}
 .bar-list li{font:400 clamp(20px,1.8vw,26px)/1.3 var(--display);padding:6px 0;border-bottom:1px solid rgba(40,34,27,.08)}
 
-/* what's in it: numbered editorial rows on a dark band */
+/* the warm end of the bar, then the whole bar as a list */
+.warm-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:center}
+.warm-top figure img{width:100%}
+.warm-top .lede{margin-top:24px}
+.pans{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,64px);margin-top:clamp(40px,6vw,96px)}
+.pans b{display:block;margin-top:16px;font:400 clamp(22px,2.1vw,34px)/1.1 var(--display)}
+.all{margin-top:clamp(80px,10vw,160px)}
+.bar-list.full{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,64px);margin-top:clamp(28px,3vw,48px)}
+.bar-list.full h3{color:#6d4a18}
+.bar-off .all{display:none}
+
+/* flavors: pick a name, see the cup, pour it upstairs */
 .inside{background:var(--ink);color:var(--cream)}
 .inside .kicker{color:rgba(241,233,214,.7)}
-.rows{margin-top:clamp(48px,6vw,80px);border-top:1px solid rgba(241,233,214,.18)}
-.rowi{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:baseline;padding:clamp(26px,3vw,40px) 0;border-bottom:1px solid rgba(241,233,214,.18)}
-.big-sw{width:34px;height:34px;border-radius:50%;align-self:center;box-shadow:inset 0 0 0 1px rgba(241,233,214,.25)}
+.lead-in{margin-top:22px;max-width:52ch;color:rgba(241,233,214,.75);font-size:clamp(16px,1.3vw,19px)}
 .sw.tart{background:#f8f6f2}
 .sw.rasp{background:#d68a9e}
-.sw.rotating{background:conic-gradient(#f2d36b 0 120deg,#d68a9e 120deg 240deg,#f8f6f2 240deg)}
-.lead-in{margin-top:22px;max-width:52ch;color:rgba(241,233,214,.75);font-size:clamp(16px,1.3vw,19px)}
 .sw.rtwist{background:conic-gradient(#d68a9e 0 60deg,var(--vanilla) 60deg 120deg,#d68a9e 120deg 180deg,var(--vanilla) 180deg 240deg,#d68a9e 240deg 300deg,var(--vanilla) 300deg)}
-.inside .note{margin-top:28px;font:400 12px/1.6 var(--mono);letter-spacing:.08em;color:rgba(241,233,214,.6)}
-.rowi .n{font:400 12px/1 var(--mono);letter-spacing:.16em;color:var(--gold-hi)}
-.rowi h3{font:400 clamp(36px,4.4vw,68px)/1 var(--display)}
-.rowi p{color:rgba(241,233,214,.72);max-width:44ch}
+.pick{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(32px,6vw,110px);align-items:center;margin-top:clamp(40px,5vw,80px)}
+.pick-list{list-style:none;border-top:1px solid rgba(241,233,214,.18)}
+.pick-list li{border-bottom:1px solid rgba(241,233,214,.18)}
+.pick-list button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding:clamp(14px,1.5vw,22px) 0;
+  font:400 clamp(32px,3.7vw,60px)/1.05 var(--display);color:rgba(241,233,214,.55);transition:color .35s var(--ease-out),padding .5s var(--ease-out)}
+.pick-list button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.pick-list small{font:400 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.pick-list button[aria-pressed="true"]{color:var(--cream);padding-left:18px}
+.pick-list button[aria-pressed="true"] small{color:var(--gold-hi)}
+@media (hover:hover){.pick-list button:hover{color:var(--cream)}}
+.pick-pic{position:relative;aspect-ratio:1100/1299;max-width:460px}
+.pick-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pick-cup p{margin:24px 0 20px;max-width:36ch;min-height:3.2em;color:rgba(241,233,214,.8)}
+.pick-cup .btn{border-color:var(--cream)}
+.pick-cup .btn:hover{background:var(--cream);color:var(--ink)}
 
-/* visit: big address + map card */
-.visit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:end}
-.addr{font:400 clamp(40px,5.4vw,84px)/1.02 var(--display);margin-top:22px}
-.visit .card{background:var(--cream);border-radius:22px;padding:clamp(24px,3vw,38px)}
-.visit .card dl{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;font-size:16px}
-.visit .card dt{font:400 11px/1.9 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
-.visit .btns{margin-top:28px}
+/* visit: open or not, the hours, the way there */
+.visit .big{max-width:12em}
+.count{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px clamp(16px,2.2vw,36px);margin-top:26px;font-variant-numeric:tabular-nums}
+.count[hidden]{display:none}
+.count>span:first-child{flex-basis:100%;font:400 12px/1.6 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2)}
+.count b{font:400 clamp(40px,4.6vw,76px)/1 var(--display);margin-right:.08em;font-variant-numeric:lining-nums tabular-nums}
+.count i{font:400 13px/1 var(--mono);color:var(--ink-2)}
+.visit-low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,96px);align-items:start;margin-top:clamp(48px,6vw,96px)}
+.card{background:var(--cream);border-radius:22px;padding:clamp(24px,3vw,38px)}
+.card h3{font:400 11px/1.9 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:#7a5520}
+.hours div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid rgba(40,34,27,.1)}
+.hours div:last-child{border:0}
+.hours dd{font-variant-numeric:tabular-nums}
+.hours .is-today{font-weight:600;color:#7a5520}
+#holiday .hours{margin:4px 0 26px}
+.addr{font:400 clamp(34px,3.9vw,62px)/1.04 var(--display)}
+.visit-where p{margin-top:18px;max-width:40ch;color:var(--ink-2)}
+.map{margin-top:32px;height:300px;border-radius:22px;overflow:hidden;background:var(--plaster-lo)}
+.map iframe{display:block;border:0;width:100%;height:100%}
 
-footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
-  border-top:1px solid rgba(40,34,27,.16);font:400 12px/1.6 var(--mono);letter-spacing:.08em;color:var(--ink-2)}
+/* questions */
+.faq{background:var(--cream);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,96px);align-items:start}
+.faq .big{font-size:clamp(44px,5.4vw,88px);margin:0}
+.faq details{border-bottom:1px solid rgba(40,34,27,.16)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:68px;padding:10px 0;font:400 clamp(22px,1.9vw,29px)/1.2 var(--display)}
+.faq summary::-webkit-details-marker{display:none}
+.faq i{flex:none;width:15px;height:15px;background:linear-gradient(currentColor,currentColor) 50%/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) 50%/1.5px 100% no-repeat;color:var(--gold);transition:transform .3s var(--ease-out)}
+.faq [open] i{transform:rotate(45deg)}
+.faq details p{padding:0 36px 24px 0;color:var(--ink-2);max-width:56ch}
+
+footer{position:relative;z-index:1;background:var(--ink);color:rgba(241,233,214,.8);padding:clamp(56px,7vw,110px) var(--gutter) calc(clamp(40px,5vw,72px) + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:36px;flex-wrap:wrap}
+footer img{width:clamp(120px,11vw,170px)}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 28px;font:400 clamp(20px,1.7vw,26px)/1 var(--display)}
+footer a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+footer a:hover{color:var(--cream)}
+footer p{font-size:15px;line-height:1.5}
+
+/* desktop: the lines over the pour sit on a plaster card, clear of the spouts and the cup */
+@media (min-width:821px){
+  .band:not(.first){top:auto;bottom:clamp(28px,6vh,64px);transform:none;max-width:min(400px,28vw)}
+  .band:not(.first) .inner{padding:24px 26px 26px;border-radius:22px;background:rgba(236,228,212,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .band:not(.first) .h2{font-size:clamp(34px,3.5vw,58px)}
+  .band:not(.first) .lede{font-size:17px}
+}
 
 /* ------------------------------------------------ narrow screens */
 @media (max-width:820px){
-  .nav-links a:not(.cta){display:none}
+  .nav-menu{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .nav-links{position:absolute!important;left:10px;right:10px;top:calc(100% + 4px);flex-direction:column;gap:0;padding:10px 22px 20px;border-radius:22px;background:var(--cream);box-shadow:0 18px 50px rgba(40,34,27,.22);
+    visibility:hidden;opacity:0;transform:translateY(-10px) scale(.98);transform-origin:top right;transition:opacity .22s var(--ease-out),transform .32s var(--ease-out),visibility 0s .22s}
+  .nav.open .nav-links{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+  .nav-links a{font:400 32px/1 var(--display);letter-spacing:0;text-transform:none;padding:0!important;min-height:58px!important;display:flex;align-items:center;border-radius:0;border-bottom:1px solid rgba(40,34,27,.1)}
+  .nav-links .cta{background:var(--ink);border:0;border-radius:999px;justify-content:center;margin-top:18px;font:500 16px/1 var(--body);min-height:52px!important}
+  .nav{padding:12px var(--gutter)}
   .band.left,.band.right{left:var(--gutter);right:var(--gutter);max-width:none;text-align:left;transform:none}
   .band.left{top:calc(92px + env(safe-area-inset-top))}
   .band.right{top:auto;bottom:calc(30px + env(safe-area-inset-bottom))}
@@ -272,9 +369,25 @@ footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;
   .h1{font-size:clamp(50px,15vw,84px)}
   .h2{font-size:clamp(38px,11vw,60px)}
   .rail{display:none}
-  .sun,.visit{grid-template-columns:1fr}
-  .sun figure{margin-right:calc(var(--gutter) * -1)}
-  .rowi{grid-template-columns:44px 1fr}
+  .warm-top,.sun-top,.sun-low,.visit-low,.faq,.pick,.bar-list.full{grid-template-columns:minmax(0,1fr)}
+  .warm-top figure{order:1}
+  .pans{grid-template-columns:repeat(3,58vw);gap:18px;margin-inline:calc(var(--gutter) * -1);padding:0 var(--gutter) 8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--gutter);scrollbar-width:none}
+  .pans::-webkit-scrollbar{display:none}
+  .pans li{scroll-snap-align:start}
+  .pick-list button{font-size:30px;padding:13px 0}
+  .pick-list small{font-size:10px;letter-spacing:.08em}
+  .pick{gap:0}
+  .pick-cup{display:contents}
+  .pick-pic{order:-1;width:100%;margin-bottom:26px!important}
+  .pick-cup .btn{justify-self:start}
+  .pick-pic{max-width:270px;margin:0 auto}
+  .pick-cup p{min-height:4.8em;margin:24px 0 8px}
+  .bar-list.full ul{columns:2;column-gap:22px}
+  .bar-list.full li{break-inside:avoid;font-size:19px}
+  .sun-top figure{margin-left:calc(var(--gutter) * -1)}
+  .sun-low figure{width:72%}
+  .map{height:260px}
+  footer{flex-direction:column;align-items:flex-start}
   .bar-intro{max-width:none;right:var(--gutter);top:calc(78px + env(safe-area-inset-top))}
   .bar-intro .lede{font-size:15px}
   .bar-line{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));left:var(--gutter);right:var(--gutter);transform:none;justify-content:space-between;overflow:auto}
@@ -283,9 +396,11 @@ footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;
   .bar-cup ol{max-height:72px}
   .bar-end{left:var(--gutter);right:var(--gutter);top:calc(78px + env(safe-area-inset-top));transform:none;max-width:none;text-align:left}
   .bar-end .btns,.bar-end .eyebrow{justify-content:flex-start}
+  .bar-end{padding:18px;border-radius:18px;background:rgba(236,228,212,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .bar-end .btns{margin-top:18px}
+  .bar-stage:has(.bar-end.on) .bar-swipe-hint{opacity:0!important}
   .bar-end .lede{margin-left:0}
   .bar-off .bar-list{grid-template-columns:1fr}
-  .rowi p{grid-column:2}
 }
 @media (max-height:560px) and (min-width:821px){.rail,.hint{display:none}}
 @media (pointer:coarse){.btn{min-height:48px}.nav-links a{min-height:44px;display:inline-flex;align-items:center}}
@@ -310,16 +425,15 @@ footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;
 <div class="env" aria-hidden="true"></div>
 
 <nav class="nav" aria-label="Primary">
-  <a class="brand" href="#top" aria-label="Ilios Froyo home">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#a57c38"><circle cx="32" cy="32" r="12"/><g id="ray"><path d="M30.6 3h2.8L32 16z"/></g><use href="#ray" transform="rotate(30 32 32)"/><use href="#ray" transform="rotate(60 32 32)"/><use href="#ray" transform="rotate(90 32 32)"/><use href="#ray" transform="rotate(120 32 32)"/><use href="#ray" transform="rotate(150 32 32)"/><use href="#ray" transform="rotate(180 32 32)"/><use href="#ray" transform="rotate(210 32 32)"/><use href="#ray" transform="rotate(240 32 32)"/><use href="#ray" transform="rotate(270 32 32)"/><use href="#ray" transform="rotate(300 32 32)"/><use href="#ray" transform="rotate(330 32 32)"/></g></svg>
-    ILIOS
-  </a>
-  <div class="nav-links">
-    <a href="#sun">The name</a>
+  <a class="brand" href="#top" aria-label="Ilios Froyo home"><img src="assets/shop/sun-s.webp" width="30" height="30" alt="">ILIOS</a>
+  <div class="nav-links" id="navlinks">
     <a href="#bar">Toppings</a>
     <a href="#inside">Flavors</a>
+    <a href="#sun">Our story</a>
+    <a href="#faq">Questions</a>
     <a class="cta" href="#visit">Visit us</a>
   </div>
+  <button type="button" class="nav-menu" id="navmenu" aria-expanded="false" aria-controls="navlinks">Menu</button>
 </nav>
 
 <header class="hero" id="top">
@@ -337,9 +451,9 @@ footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;
 
     <div class="band left first" data-band="0,0.085">
       <div class="inner">
-        <p class="eyebrow">Ilios Froyo · Roslyn, NY</p>
+        <p class="eyebrow"><span data-status>Open Tuesday to Sunday</span></p>
         <h1 class="h1 rise" data-split>Pick a handle.</h1>
-        <p class="lede sub">Organic froyo, pulled fresh at the counter. Choose a flavor, then pull.</p>
+        <p class="lede sub">Organic Greek froyo in Roslyn, NY.<br>Choose a flavor, then pull.</p>
         <div class="chips row" role="group" aria-label="Choose a flavor">
           <button type="button" class="chip" data-flavor="0" aria-pressed="false"><i class="sw coffee"></i>Sweet Harbor Coffee</button>
           <button type="button" class="chip" data-flavor="1" aria-pressed="true"><i class="sw twist"></i>Coffee twist</button>
@@ -414,7 +528,7 @@ footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;
       <div class="bar-end" id="barend">
         <p class="eyebrow">At the register</p>
         <h2 class="h2">Paid by weight.</h2>
-        <p class="lede">Hand your cup over the counter by the gold sun. Ilios is open Tuesday to Sunday, 5 to 10 pm.</p>
+        <p class="lede">Hand your cup over the counter by the gold sun. <span data-status>Open Tuesday to Sunday</span>.</p>
         <div class="btns"><a class="btn solid" href="#visit">Find us</a></div>
       </div>
       <div class="vh">
@@ -424,55 +538,112 @@ footer{position:relative;z-index:1;padding:40px var(--gutter) 46px;display:flex;
     </div>
   </section>
 
-  <section class="s sun io" id="sun">
-    <div>
-      <p class="kicker reveal">The name</p>
-      <h2 class="big reveal">Named for the sun.</h2>
-      <p class="reveal">Ilios is the Greek word for sun. It's the gold face on every cup, on the sign over the machines, and on the wall when you walk in.</p>
-      <p class="greek reveal" lang="el">Ήλιος<small>ee-lee-os · the sun</small></p>
-    </div>
-    <figure class="reveal"><img src="assets/img/cup-macro.jpg" alt="Close-up of the gold foil sun face printed on an Ilios cup" width="1400" height="875" loading="lazy"></figure>
-  </section>
-
-  <section class="s inside io" id="inside">
-    <p class="kicker reveal">On the machines</p>
-    <h2 class="big reveal">Pull one. Or twist two.</h2>
-    <p class="lead-in reveal">Three machines, six flavors, made in house every day from Greek yogurt and kefir and sweetened with organic cane sugar. The tart and the vanilla are organic; the fruit flavors are made with real fruit.</p>
-    <div class="rows">
-      <div class="rowi reveal"><i class="sw tart big-sw"></i><h3>Organic Original Tart</h3><p>The classic: bright, clean and properly tangy.</p></div>
-      <div class="rowi reveal"><i class="sw vanilla big-sw"></i><h3>Organic Vanilla Bean</h3><p>Real vanilla bean, specks and all. On two machines, for twists.</p></div>
-      <div class="rowi reveal"><i class="sw rasp big-sw"></i><h3>Raspberry</h3><p>Made with real raspberries. Twist it with the vanilla bean.</p></div>
-      <div class="rowi reveal"><i class="sw coffee big-sw"></i><h3>Sweet Harbor Coffee</h3><p>A coffee froyo, named for Sweet Harbor Coffee in Roslyn Village.</p></div>
-      <div class="rowi reveal"><i class="sw rotating big-sw"></i><h3>Rotating flavors</h3><p>Three of the six change every month. Banana has made an appearance.</p></div>
-    </div>
-    <p class="note reveal">The machines change with the month. Ask at the counter, or check @iliosfroyo for what's pouring now.</p>
-  </section>
-
-  <section class="s visit io" id="visit">
-    <div>
-      <p class="kicker reveal">Froyo is so back</p>
-      <p class="addr reveal">1355 Old Northern Blvd<br>Roslyn, NY 11576</p>
-    </div>
-    <div class="card reveal">
-      <dl>
-        <dt>Where</dt><dd>Old Northern Blvd, in the heart of Roslyn Village</dd>
-        <dt>Hours</dt><dd>Tuesday to Sunday, 5 to 10 pm<br>Closed Mondays</dd>
-        <dt>What</dt><dd>Organic Greek froyo and a full topping bar, paid by weight</dd>
-        <dt>Find us</dt><dd>@iliosfroyo</dd>
-      </dl>
-      <div class="btns">
-        <a class="btn solid" href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">Get directions</a>
-        <a class="btn ghost" href="https://www.instagram.com/iliosfroyo/" target="_blank" rel="noopener">Instagram</a>
+  <section class="s warm" id="warm" aria-labelledby="warmh">
+    <div class="warm-top io">
+      <figure class="reveal"><img src="2/img/bowls/pistachio.webp" width="649" height="441" alt="A skillet of pistachio kataifi with a scoop taken out of it" loading="lazy"></figure>
+      <div>
+        <p class="kicker reveal">Served warm</p>
+        <h2 class="big reveal" id="warmh">Pistachio kataifi.</h2>
+        <p class="lede reveal">Pistachio cream with toasted, shredded kataifi folded through, kept warm at the end of the bar. We spoon it on in one soft, heavy dollop.</p>
       </div>
+    </div>
+    <ul class="pans io">
+      <li class="reveal"><img src="2/img/bowls/nutella.webp" width="649" height="441" alt="" loading="lazy"><b>Nutella</b></li>
+      <li class="reveal"><img src="2/img/bowls/biscoff.webp" width="649" height="441" alt="" loading="lazy"><b>Biscoff cookie butter</b></li>
+      <li class="reveal"><img src="2/img/bowls/cinnamon.webp" width="649" height="441" alt="" loading="lazy"><b>Cinnamon rolls in icing</b></li>
+    </ul>
+    <div class="all io">
+      <h3 class="h2 reveal">Everything on the bar</h3>
+      <div class="bar-list full reveal" id="allbar"></div>
+    </div>
+  </section>
+
+  <section class="s inside" id="inside" aria-labelledby="insideh">
+    <div class="io">
+      <p class="kicker reveal">On the machines</p>
+      <h2 class="big reveal" id="insideh">Pull one. Or twist two.</h2>
+      <p class="lead-in reveal">Three machines, six flavors, made in house every day from nonfat Greek yogurt and kefir, sweetened with organic cane sugar. Three of the six change every month.</p>
+    </div>
+    <div class="pick io">
+      <ul class="pick-list reveal" id="picklist">
+        <li><button type="button" data-key="tart" data-pour="5" data-text="The classic: bright, clean and properly tangy. It has a whole machine to itself." aria-pressed="true"><span>Organic Original Tart</span><small>Organic</small></button></li>
+        <li><button type="button" data-key="vanilla" data-pour="2" data-text="Real vanilla bean, specks and all. It sits on two machines, so you can twist it with raspberry or coffee." aria-pressed="false"><span>Organic Vanilla Bean</span><small>Organic</small></button></li>
+        <li><button type="button" data-key="raspberry" data-pour="3" data-text="Made with real raspberries, and nothing standing in for them." aria-pressed="false"><span>Raspberry</span><small>Real fruit</small></button></li>
+        <li><button type="button" data-key="coffee" data-pour="0" data-text="Made with our neighbor, Sweet Harbor Coffee in Roslyn Village." aria-pressed="false"><span>Sweet Harbor Coffee</span><small>From next door</small></button></li>
+        <li><button type="button" data-key="raspberrytwist" data-pour="4" data-text="Raspberry and vanilla bean together. Pull the middle handle." aria-pressed="false"><span>Raspberry twist</span><small>Middle handle</small></button></li>
+        <li><button type="button" data-key="coffeetwist" data-pour="1" data-text="Coffee and vanilla bean together. Pull the middle handle." aria-pressed="false"><span>Coffee twist</span><small>Middle handle</small></button></li>
+      </ul>
+      <div class="pick-cup reveal">
+        <div class="pick-pic" id="pickpic" aria-hidden="true"><img src="2/img/cups/tart.webp" width="1100" height="1299" alt="" loading="lazy"></div>
+        <p id="picktext" aria-live="polite">The classic: bright, clean and properly tangy. It has a whole machine to itself.</p>
+        <button type="button" class="btn" id="pickpour">Pour this one</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- The pictures here are the shop's own posts (assets/shop, source/shop/pictures.py), and so is the quote. -->
+  <section class="s sun" id="sun" aria-labelledby="sunh">
+    <div class="sun-top io">
+      <div>
+        <img class="sun-logo reveal" src="assets/shop/logo.webp" width="806" height="1005" alt="Ilios Froyo" loading="lazy">
+        <h2 class="big reveal" id="sunh">Named for the sun.</h2>
+        <p class="reveal">Ilios is the Greek word for sun. It's the gold face on every cup, on the sign over the machines, and on the wall when you walk in.</p>
+        <p class="greek reveal" lang="el">Ήλιος<small lang="en">ee-lee-os</small></p>
+      </div>
+      <figure class="reveal"><img src="assets/shop/caryatids.webp" width="815" height="1223" alt="Two of the caryatids, the carved women who hold up a temple porch in Athens" loading="lazy"></figure>
+    </div>
+    <div class="sun-low io">
+      <figure class="reveal"><img src="assets/shop/palm.webp" width="924" height="1148" alt="A leopard under a palm tree, worked in gold on pale stone" loading="lazy"></figure>
+      <div>
+        <blockquote class="reveal">“A little piece of the Mediterranean, inspired by the place I call home.”</blockquote>
+        <p class="reveal">Andrew and Sophia Quintero opened Ilios in Roslyn Village. Sophia grew up in Cyprus.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="s visit" id="visit" aria-labelledby="visith">
+    <div class="io">
+      <p class="kicker reveal">Froyo is so back</p>
+      <h2 class="big reveal" id="visith" data-status>Open Tuesday to Sunday</h2>
+      <p class="count reveal" data-count role="timer" hidden></p>
+    </div>
+    <div class="visit-low io">
+      <div class="card reveal">
+        <div id="holiday" hidden><h3>Holiday hours</h3><dl class="hours"></dl><h3>Usual hours</h3></div>
+        <dl class="hours" id="hours"><div data-day="2"><dt>Tuesday</dt><dd>5 to 10 pm</dd></div><div data-day="3"><dt>Wednesday</dt><dd>5 to 10 pm</dd></div><div data-day="4"><dt>Thursday</dt><dd>5 to 10 pm</dd></div><div data-day="5"><dt>Friday</dt><dd>5 to 10 pm</dd></div><div data-day="6"><dt>Saturday</dt><dd>5 to 10 pm</dd></div><div data-day="0"><dt>Sunday</dt><dd>5 to 10 pm</dd></div><div data-day="1"><dt>Monday</dt><dd>Closed</dd></div></dl>
+      </div>
+      <div class="visit-where reveal">
+        <address class="addr">1355 Old Northern Blvd<br>Roslyn, NY 11576</address>
+        <p>The white Victorian with the porch and the slate-grey doors, in the middle of Roslyn Village.</p>
+        <div class="btns">
+          <a class="btn solid" href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">Get directions</a>
+          <a class="btn ghost" href="https://www.instagram.com/iliosfroyo/" target="_blank" rel="noopener">@iliosfroyo</a>
+        </div>
+        <div class="map"><iframe title="Map showing Ilios Froyo at 1355 Old Northern Blvd, Roslyn" src="https://www.google.com/maps?q=Ilios+Froyo,+1355+Old+Northern+Blvd,+Roslyn,+NY+11576&amp;z=16&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s faq io" id="faq" aria-labelledby="faqh">
+    <h2 class="big reveal" id="faqh">Before you come by</h2>
+    <div class="reveal">
+      <details name="faq"><summary>What makes it Greek froyo?<i aria-hidden="true"></i></summary><p>We make it from nonfat Greek yogurt plus kefir, so it's thicker and tangier than most froyo, sweetened with organic cane sugar. The tart and vanilla bean are organic, and the fruit flavors use real fruit.</p></details>
+      <details name="faq"><summary>How does pricing work?<i aria-hidden="true"></i></summary><p>Fill your cup, add whatever you like from the bar, and pay by weight at the register.</p></details>
+      <details name="faq"><summary>Do the flavors change?<i aria-hidden="true"></i></summary><p>Yes. Three of the six handles rotate every month. Our Instagram always shows what's pouring.</p></details>
+      <details name="faq"><summary>Which toppings are served warm?<i aria-hidden="true"></i></summary><p>Pistachio kataifi, Nutella, Biscoff cookie butter and cinnamon rolls in cream-cheese icing, all kept warm behind the glass. Ask and we'll spoon them on.</p></details>
+      <details name="faq"><summary>Anything nut free or gluten free?<i aria-hidden="true"></i></summary><p>Our granola is nut free and gluten free. Everything shares one bar, so if you have a serious allergy, talk to us before you build your cup.</p></details>
+      <details name="faq"><summary>Do I have to pull my own?<i aria-hidden="true"></i></summary><p>It's self serve, but never a test. Our team is happy to pour for you.</p></details>
     </div>
   </section>
 </main>
 
 <footer>
-  <span>Ilios Froyo · 1355 Old Northern Blvd, Roslyn, NY 11576</span>
-  <span>Open Tuesday to Sunday, 5 to 10 pm · @iliosfroyo</span>
+  <img src="assets/shop/logo.webp" width="806" height="1005" alt="Ilios Froyo" loading="lazy">
+  <nav aria-label="Footer"><a href="#bar">Toppings</a><a href="#inside">Flavors</a><a href="#sun">Our story</a><a href="#faq">Questions</a><a href="#visit">Visit us</a></nav>
+  <p><a href="https://www.google.com/maps/search/?api=1&query=Ilios+Froyo+1355+Old+Northern+Blvd+Roslyn+NY+11576" target="_blank" rel="noopener">1355 Old Northern Blvd, Roslyn, NY 11576</a><br><a href="https://www.instagram.com/iliosfroyo/" target="_blank" rel="noopener">@iliosfroyo</a><br><span data-status>Open Tuesday to Sunday</span></p>
 </footer>
 
+<script type="module" src="page.js"></script>
 <script type="module" src="main.js"></script>
 </body>
 </html>

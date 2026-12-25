@@ -141,12 +141,18 @@ function setFlavor(i, fromUser) {
   wake();
 }
 chips.forEach(c => c.addEventListener('click', () => setFlavor(+c.dataset.flavor, true)));
+// "Pour this one" further down the page (page.js): back to the start at once, with that flavour on the machine
+addEventListener('ilios:pour', e => {
+  if (scrub) target = shown = 0;
+  setFlavor(e.detail, true);
+});
 // a handle grabbed on the machine on screen: that machine's flavour for it
 const flavorFor = handle => FLAVORS.findIndex(f => f.machine === FLAVORS[fl].machine && f.handle === handle);
 
 // the machine's header sign, redrawn for each machine on top of the model's own sign texture
 let signMesh = null, signBase = null;
-const signTex = {};
+const signTex = {}, SIGN = [0.38, 0.04, 0.24, 0.92];
+let shopLogo = null;                             // assets/shop/logo.webp, once loaded
 function setSign(machine) {
   if (!signMesh || !signBase) return;
   if (!signTex[machine]) {
@@ -169,6 +175,12 @@ function setSign(machine) {
         else x.fillText(l2, cx, H * 0.56);
       }
     }
+    if (shopLogo) {                              // the shop's own logo over the model's redrawn sun
+      x.fillStyle = 'rgb(244,242,237)';
+      x.fillRect(W * SIGN[0], H * SIGN[1], W * SIGN[2], H * SIGN[3]);
+      const h = H * 0.86, w = h * shopLogo.width / shopLogo.height;
+      x.drawImage(shopLogo, (W - w) / 2, H * 0.07, w, h);
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.flipY = signBase.flipY;
@@ -177,6 +189,24 @@ function setSign(machine) {
   }
   signMesh.material.map = signTex[machine];
   wake();
+}
+
+// The sun and name on the wall: the shop's own logo, in place of the room model's redrawn one (whose rays are wavy). It keeps
+// the name WallSun, because the topping bar copies it to the wall behind the register.
+function wallLogo(room, map) {
+  const sun = room.getObjectByName('WallSun');
+  if (!sun) return;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  room.traverse(o => { if (/^Wall(ILIOS|FROYO)/.test(o.name)) o.visible = false; });
+  const h = 0.56, w = h * map.image.width / map.image.height;
+  sun.geometry = new THREE.PlaneGeometry(w, h);
+  sun.material = new THREE.MeshStandardMaterial({ map, color: 0xa98f58, bumpMap: map, bumpScale: 0.6, roughness: 0.5, metalness: 0.25, transparent: true, alphaTest: 0.35 });
+  sun.scale.setScalar(1);
+  sun.rotation.set(0, 0, 0);
+  sun.position.set(0.86, 0.90, 0.316);
+  sun.castShadow = true;
+  sun.userData.logo = true;
 }
 
 // ------------------------------------------------------------------ load
@@ -198,7 +228,8 @@ Promise.all([
   fetch('assets/pour-path.json').then(r => r.json()),
   fetch('assets/pour/path.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
   loadPourLight('assets/pour/').catch(() => null),
-]).then(([gm, gc, gr, pj, swirl]) => {
+  new THREE.TextureLoader().loadAsync('assets/shop/logo.webp').catch(() => null),
+]).then(([gm, gc, gr, pj, swirl, , logo]) => {
   if (!renderer) return;
   machine = gm.scene;
   room = gr.scene;
@@ -210,6 +241,7 @@ Promise.all([
     if (o.material.transparent) { o.material.depthWrite = false; o.material.polygonOffset = true; o.material.polygonOffsetFactor = -2; }
     if (o.material.map) o.material.map.anisotropy = 8;
   });
+  if (logo) { shopLogo = logo.image; wallLogo(room, logo); }
   path = pj;
   // the real cup's size (cup.js), in the model's paper
   cupMats = cupMaterials(gc.scene);
@@ -597,10 +629,8 @@ function applyMode() {
 RM.addEventListener('change', applyMode);
 if (!renderer) updateBands(1, true); else applyMode();
 
-const nav = $('.nav');
 new IntersectionObserver(([e]) => {
   heroOn = e.isIntersecting;
-  nav.classList.toggle('solid', !heroOn);
   if (heroOn) wake();
 }).observe(hero);
 
